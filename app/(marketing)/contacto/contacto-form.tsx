@@ -14,7 +14,16 @@ const inicial: EstadoContacto = {};
 const SELECT_CLASS =
   'flex h-10 w-full rounded-md border border-input bg-background px-3 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring';
 
-export function ContactoForm() {
+export function ContactoForm({
+  mercado,
+  rol,
+  origen = '/contacto',
+}: {
+  /** España o Perú, cuando se llega desde la web nacional. */
+  mercado?: 'es' | 'pe';
+  rol?: 'company' | 'candidate';
+  origen?: string;
+} = {}) {
   const [state, formAction, pending] = useActionState(enviarConsultaAction, inicial);
 
   // La consulta enviada es la conversión de toda la web pública: es el momento
@@ -52,6 +61,9 @@ export function ContactoForm() {
         <input id="website" name="website" type="text" tabIndex={-1} autoComplete="off" />
       </div>
 
+      {mercado && <input type="hidden" name="market" value={mercado} />}
+      <input type="hidden" name="source_path" value={origen} />
+
       <div className="grid gap-5 sm:grid-cols-2">
         <div className="space-y-2">
           <Label htmlFor="name">Nombre completo *</Label>
@@ -66,11 +78,11 @@ export function ContactoForm() {
       <div className="grid gap-5 sm:grid-cols-2">
         <div className="space-y-2">
           <Label htmlFor="phone">Teléfono</Label>
-          <Input id="phone" name="phone" type="tel" autoComplete="tel" placeholder="+34 600 000 000" />
+          <Input id="phone" name="phone" type="tel" autoComplete="tel" placeholder={mercado === 'pe' ? '+51 900 000 000' : '+34 600 000 000'} />
         </div>
         <div className="space-y-2">
           <Label htmlFor="role">Soy *</Label>
-          <select id="role" name="role" required className={SELECT_CLASS} defaultValue="">
+          <select id="role" name="role" required className={SELECT_CLASS} defaultValue={rol ?? ''}>
             <option value="" disabled>
               Selecciona…
             </option>

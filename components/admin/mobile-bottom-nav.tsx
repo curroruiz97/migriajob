@@ -28,7 +28,10 @@ import {
   Menu,
   LogOut,
   X,
+  Building,
+  UserCheck,
   type LucideIcon,
+  Activity,
 } from 'lucide-react';
 import { signOutAction } from '@/app/(auth)/actions';
 import { Logo } from '@/components/ui/logo';
@@ -44,6 +47,8 @@ type NavItem = {
   badge?: boolean;
   /** Solo para el equipo de Talnet. Una empresa no lo ve. */
   adminOnly?: boolean;
+  /** Solo para la empresa cliente. */
+  companyOnly?: boolean;
 };
 
 const EMPLOYER_PRIMARY: NavItem[] = [
@@ -60,15 +65,19 @@ const EMPLOYER_MENU: NavItem[] = [
   // menú de escritorio (ver la nota en admin-sidebar.tsx). El menú móvil nunca
   // supo del rol y llegó a enseñarle Expedientes a cualquier empresa.
   { href: '/admin/expedientes', label: 'Expedientes', icon: FolderOpen, adminOnly: true },
+  { href: '/admin/empresas', label: 'Empresas cliente', icon: Building, adminOnly: true },
+  { href: '/admin/consultas', label: 'Consultas', icon: Inbox, adminOnly: true },
+  { href: '/admin/incorporaciones', label: 'Mis incorporaciones', icon: UserCheck, companyOnly: true },
   { href: '/admin/moderacion', label: 'Moderación', icon: ShieldAlert, adminOnly: true },
   { href: '/admin/metricas', label: 'Métricas', icon: BarChart3, adminOnly: true },
   { href: '/admin/busqueda-avanzada', label: 'Búsqueda avanzada', icon: Search, adminOnly: true },
   { href: '/admin/busquedas-guardadas', label: 'Búsquedas guardadas', icon: BookmarkCheck, adminOnly: true },
+  { href: '/admin/actividad', label: 'Actividad', icon: Activity, adminOnly: true },
   { href: '/admin/favoritos', label: 'Favoritos', icon: Heart, adminOnly: true },
   { href: '/admin/comparador', label: 'Comparador', icon: GitCompare, adminOnly: true },
   { href: '/admin/plantillas', label: 'Plantillas', icon: FileText, adminOnly: true },
   { href: '/admin/notificaciones', label: 'Notificaciones', icon: Bell },
-  { href: '/admin/facturacion', label: 'Facturación', icon: CreditCard, adminOnly: true },
+  { href: '/admin/facturacion', label: 'Facturación', icon: CreditCard },
   // Aquí vive el borrado de cuenta (Cuenta y privacidad > Eliminar cuenta).
   // Apple lo dio por inexistente en el rechazo 5.1.1(v) porque desde el menú
   // del empleador no se llegaba: el único enlace estaba al final de la página
@@ -111,7 +120,7 @@ export function MobileBottomNav({
   // planes y método de pago, y para Apple es una vía de compra ajena a la
   // suya (3.1.1). En la web y en Android sigue estando.
   const menuBase = (variant === 'employer' ? EMPLOYER_MENU : CANDIDATE_MENU).filter(
-    (item) => !item.adminOnly || isAdmin
+    (item) => (item.adminOnly ? isAdmin : item.companyOnly ? !isAdmin : true)
   );
   const menu = esAppDeIPhone
     ? menuBase.filter((item) => item.href !== '/admin/facturacion')

@@ -17,6 +17,9 @@ import { ApplicantStatusSelect } from '@/components/admin/applicant-status-selec
 import { FavoriteButton } from '@/components/admin/favorite-button';
 import { StartConversationButton } from '@/components/admin/start-conversation-button';
 import { esDelEquipo } from '@/lib/auth/solo-equipo';
+import { ProponerOfertaButton } from '@/components/admin/proponer-oferta-button';
+import { AbrirExpedienteButton } from '@/components/admin/abrir-expediente-button';
+import { FolderOpen, MessageCircle } from 'lucide-react';
 
 export const metadata = { title: 'Solicitud' };
 
@@ -26,6 +29,7 @@ const STATUS_LABEL: Record<string, { label: string; tone: 'success' | 'warning' 
   shortlisted: { label: 'Preseleccionada', tone: 'success' },
   rejected: { label: 'Descartada', tone: 'destructive' },
   hired: { label: 'Contratada', tone: 'success' },
+  withdrawn: { label: 'Retirada', tone: 'soft' },
 };
 
 // Tipos derivados de la respuesta (Supabase devuelve arrays cuando hace embed).
@@ -50,6 +54,8 @@ interface CandidateEmbed {
   linkedin_url: string | null;
   github_url: string | null;
   portfolio_url: string | null;
+  phone: string | null;
+  full_name: string | null;
   profile: ProfileEmbed | ProfileEmbed[] | null;
 }
 interface JobEmbed {
@@ -94,7 +100,7 @@ export default async function SolicitudDetallePage({
       candidate:candidates(
         id, slug, profile_id, headline, current_role, bio, avatar_url, cv_url,
         location_city, location_country, years_experience, skills, languages,
-        linkedin_url, github_url, portfolio_url,
+        linkedin_url, github_url, portfolio_url, phone, full_name,
         profile:profiles(full_name, phone)
       )
     `)
@@ -109,13 +115,41 @@ export default async function SolicitudDetallePage({
   const c = pickOne(app.candidate);
   const p = pickOne(c?.profile ?? null);
 
-  // Verifica que la oferta pertenece a la empresa del usuario actual.
-  const { data: company } = await supabase
-    .from('companies')
-    .select('id')
-    .eq('owner_id', user.id)
-    .maybeSingle();
-  if (!company || j?.company_id !== (company as { id: string }).id) notFound();
+  // La empresa solo ve las solicitudes de sus ofertas; el equipo, todas.
+  if (!esEquipo) {
+    const { data: company } = await supabase
+      .from('companies')
+      .select('id')
+      .eq('owner_id', user.id)
+      .maybeSingle();
+    if (!company || j?.company_id !== (company as { id: string }).id) notFound();
+  }
+
+  // Herramientas del equipo: otras ofertas, empresas y expediente del candidato.
+  let otrasOfertas: Array<{ id: string; title: string; company: string | null }> = [];
+  let empresas: Array<{ id: string; name: string }> = [];
+  let expedienteId: string | null = null;
+  if (esEquipo && c?.id) {
+    const [{ data: jobs }, { data: comps }, { data: journey }, { data: yaInscrito }] = await Promise.all([
+      supabase
+        .from('jobs')
+        .select('id, title, company:companies(name)')
+        .eq('status', 'published')
+        .order('created_at', { ascending: false }),
+      supabase.from('companies').select('id, name').order('name'),
+      supabase.from('candidate_journey').select('id').eq('candidate_id', c.id).maybeSingle(),
+      supabase.from('applications').select('job_id').eq('candidate_id', c.id),
+    ]);
+    const inscritas = new Set((yaInscrito ?? []).map((a) => a.job_id as string));
+    otrasOfertas = ((jobs ?? []) as unknown as Array<{ id: string; title: string; company: { name: string } | { name: string }[] | null }>)
+      .filter((o) => !inscritas.has(o.id))
+      .map((o) => ({ id: o.id, title: o.title, company: pickOne(o.company)?.name ?? null }));
+    empresas = (comps ?? []) as Array<{ id: string; name: string }>;
+    expedienteId = (journey?.id as string | undefined) ?? null;
+  }
+  const telefono = p?.phone || c?.phone || null;
+  const digitos = (telefono ?? '').replace(/\D/g, '');
+  const whatsapp = digitos.length >= 8 ? `https://wa.me/${digitos}` : null;
 
   // ¿Ya está el candidato en favoritos del empleador?
   let alreadyFavorite = false;
@@ -129,7 +163,7 @@ export default async function SolicitudDetallePage({
     alreadyFavorite = !!fav;
   }
 
-  const fullName: string = p?.full_name || c?.headline || c?.current_role || 'Candidato';
+  const fullName: string = p?.full_name || c?.full_name || c?.headline || c?.current_role || 'Candidato';
   const initials = fullName.split(' ').map((s: string) => s[0]).slice(0, 2).join('').toUpperCase();
   const st = STATUS_LABEL[app.status] ?? STATUS_LABEL.submitted;
 
@@ -206,16 +240,52 @@ export default async function SolicitudDetallePage({
               alimentaría una lista que ya no puede abrir. */}
           {esEquipo && c?.id && <FavoriteButton candidateId={c.id} initial={alreadyFavorite} />}
           <ApplicantStatusSelect applicationId={app.id} status={app.status} />
+          {esEquipo && whatsapp && (
+            <a
+              href={whatsapp}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex h-10 items-center gap-1.5 rounded-xl border border-success/40 bg-surface px-4 text-sm font-medium text-success transition-colors hover:bg-success-soft"
+            >
+              <MessageCircle className="h-4 w-4" />
+              WhatsApp
+            </a>
+          )}
         </div>
+
+        {/* Acciones del equipo: llevar al candidato a otra oferta mientras no
+            esté contratado, o abrir su expediente (conformidad). */}
+        {esEquipo && c?.id && (
+          <div className="mt-3 flex flex-wrap gap-2 border-t border-border pt-3">
+            {expedienteId ? (
+              <Link
+                href={`/admin/expedientes/${expedienteId}`}
+                className="inline-flex h-10 items-center gap-1.5 rounded-xl border border-primary/40 bg-primary-soft px-4 text-sm font-medium text-primary"
+              >
+                <FolderOpen className="h-4 w-4" />
+                Ver expediente
+              </Link>
+            ) : (
+              <>
+                <ProponerOfertaButton candidateId={c.id} ofertas={otrasOfertas} />
+                <AbrirExpedienteButton
+                  candidateId={c.id}
+                  empresas={empresas}
+                  sugerido={{ position: j?.title ?? null }}
+                />
+              </>
+            )}
+          </div>
+        )}
       </section>
 
       {/* Datos de contacto */}
       <section className="rounded-2xl border border-border bg-surface p-5">
         <h2 className="text-sm font-semibold text-foreground">Datos de contacto</h2>
         <ul className="mt-3 space-y-2 text-sm">
-          {p?.phone && (
+          {telefono && (
             <li className="flex items-center gap-2 text-foreground">
-              <Phone className="h-4 w-4 text-muted-foreground" /> {p.phone}
+              <Phone className="h-4 w-4 text-muted-foreground" /> {telefono}
             </li>
           )}
           {c?.linkedin_url && (
@@ -242,7 +312,7 @@ export default async function SolicitudDetallePage({
               </a>
             </li>
           )}
-          {!p?.phone && !c?.linkedin_url && !c?.portfolio_url && !c?.cv_url && (
+          {!telefono && !c?.linkedin_url && !c?.portfolio_url && !c?.cv_url && (
             <li className="text-xs text-muted-foreground">
               El candidato no ha añadido datos de contacto adicionales. Usa el mensaje interno para
               concretar entrevista.

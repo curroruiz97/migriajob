@@ -10,7 +10,23 @@ import { esDelEquipo } from '@/lib/auth/solo-equipo';
 
 export const metadata = { title: 'Mensajes' };
 
-export default async function MensajesPage() {
+type Grupo = 'proceso' | 'consultas' | 'empresas';
+
+/**
+ * Para el equipo, los mensajes se reparten en tres bandejas (punto 4 de los
+ * ajustes de Talnet):
+ * - En proceso: candidatos con expediente o proceso de selección abierto.
+ * - Preguntan por ofertas: el resto de candidatos que escriben.
+ * - Empresas: las consultas de empresas que piden servicios (formulario de
+ *   contacto); su detalle y respuesta están en Consultas.
+ * La empresa cliente ve su bandeja de siempre, sin pestañas.
+ */
+export default async function MensajesPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ grupo?: string }>;
+}) {
+  const { grupo: grupoParam } = await searchParams;
   const esEquipo = await esDelEquipo();
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
@@ -41,7 +57,39 @@ export default async function MensajesPage() {
 
   const conversations = (data ?? []) as unknown as ConversationRow[];
 
-  const items = conversations.map((c) => {
+  // En proceso: perfiles de candidato con expediente en curso o proceso de selección.
+  const enProceso = new Set<string>();
+  let empresasPendientes: Array<{ id: string; name: string; company: string | null; message: string; created_at: string }> = [];
+  if (esEquipo) {
+    const ids = conversations.map((c) => c.candidate_id);
+    if (ids.length > 0) {
+      const { data: cands } = await supabase.from('candidates').select('id, profile_id').in('profile_id', ids);
+      const porCandidato = new Map((cands ?? []).map((c) => [c.id, c.profile_id as string]));
+      const candIds = Array.from(porCandidato.keys());
+      if (candIds.length > 0) {
+        const [{ data: jj }, { data: pp }] = await Promise.all([
+          supabase.from('candidate_journey').select('candidate_id').in('candidate_id', candIds).eq('outcome', 'en_curso'),
+          supabase.from('selection_processes').select('candidate_id').in('candidate_id', candIds),
+        ]);
+        for (const r of [...(jj ?? []), ...(pp ?? [])]) {
+          const perfil = porCandidato.get(r.candidate_id);
+          if (perfil) enProceso.add(perfil);
+        }
+      }
+    }
+    const { data: emp } = await supabase
+      .from('contact_requests')
+      .select('id, name, company, message, created_at')
+      .eq('role', 'company')
+      .eq('handled', false)
+      .eq('is_spam', false)
+      .order('created_at', { ascending: false })
+      .limit(100);
+    empresasPendientes = emp ?? [];
+  }
+  const grupo: Grupo = grupoParam === 'consultas' || grupoParam === 'empresas' ? grupoParam : 'proceso';
+
+  const todos = conversations.map((c) => {
     const isEmployer = c.employer_id === user.id;
     const other = isEmployer ? c.candidate : c.employer;
     const messages = (c.messages ?? []).sort(
@@ -49,8 +97,16 @@ export default async function MensajesPage() {
     );
     const lastMsg = messages[0];
     const unread = messages.filter((m) => m.sender_id !== user.id && !m.read_at).length;
-    return { id: c.id, other, lastMsg, lastMessageAt: c.last_message_at, unread };
+    return { id: c.id, other, lastMsg, lastMessageAt: c.last_message_at, unread, enProceso: enProceso.has(c.candidate_id) };
   });
+  const items = !esEquipo
+    ? todos
+    : todos.filter((c) => (grupo === 'proceso' ? c.enProceso : grupo === 'consultas' ? !c.enProceso : false));
+  const cuenta = {
+    proceso: todos.filter((c) => c.enProceso).length,
+    consultas: todos.filter((c) => !c.enProceso).length,
+    empresas: empresasPendientes.length,
+  };
 
   return (
     <div className="space-y-6">
@@ -73,7 +129,58 @@ export default async function MensajesPage() {
         )}
       </div>
 
-      {items.length === 0 ? (
+      {esEquipo && (
+        <div className="flex flex-wrap gap-2">
+          {(
+            [
+              ['proceso', 'Candidatos en proceso'],
+              ['consultas', 'Candidatos que preguntan'],
+              ['empresas', 'Empresas que piden servicios'],
+            ] as const
+          ).map(([k, l]) => (
+            <Link
+              key={k}
+              href={`/admin/mensajes?grupo=${k}`}
+              className={`rounded-full px-3 py-1.5 text-xs font-medium ${
+                grupo === k ? 'bg-primary text-primary-foreground' : 'bg-muted text-muted-foreground hover:bg-muted/70'
+              }`}
+            >
+              {l} ({cuenta[k]})
+            </Link>
+          ))}
+        </div>
+      )}
+
+      {esEquipo && grupo === 'empresas' ? (
+        empresasPendientes.length === 0 ? (
+          <EmptyState
+            icon={MessageSquare}
+            title="Ninguna empresa pendiente"
+            description="Las consultas de empresas por el formulario de contacto aparecen aquí hasta que se marcan como atendidas."
+          />
+        ) : (
+          <ul className="divide-y divide-border rounded-xl border border-border bg-surface">
+            {empresasPendientes.map((e) => (
+              <li key={e.id}>
+                <Link href={`/admin/consultas/${e.id}`} className="flex items-center gap-3 px-4 py-3 hover:bg-muted/50">
+                  <div className="min-w-0 flex-1">
+                    <div className="flex items-center justify-between gap-2">
+                      <p className="truncate text-sm font-bold text-foreground">
+                        {e.company ? `${e.company} · ${e.name}` : e.name}
+                      </p>
+                      <span className="shrink-0 text-xs text-muted-foreground">
+                        {formatDistanceToNow(new Date(e.created_at), { locale: es, addSuffix: true })}
+                      </span>
+                    </div>
+                    <p className="mt-0.5 truncate text-xs text-muted-foreground">{e.message}</p>
+                  </div>
+                  <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground" />
+                </Link>
+              </li>
+            ))}
+          </ul>
+        )
+      ) : items.length === 0 ? (
         <EmptyState
           icon={MessageSquare}
           title="No tienes conversaciones todavía"

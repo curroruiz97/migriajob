@@ -19,6 +19,9 @@ import {
   FolderOpen,
   ShieldAlert,
   BarChart3,
+  Building,
+  UserCheck,
+  Activity,
 } from 'lucide-react';
 import { Logo } from '@/components/ui/logo';
 import { cn } from '@/lib/utils';
@@ -37,14 +40,18 @@ import { cn } from '@/lib/utils';
 //
 // Ocultar la entrada no cierra la puerta: cada una de esas carpetas lleva su
 // propio layout con soloEquipo(), que es lo que de verdad responde 404.
-const NAV: Array<{ href: string; label: string; icon: typeof Megaphone; exact?: boolean; adminOnly?: boolean }> = [
+const NAV: Array<{ href: string; label: string; icon: typeof Megaphone; exact?: boolean; adminOnly?: boolean; companyOnly?: boolean }> = [
   { href: '/admin/ofertas', label: 'Ofertas', icon: Megaphone },
   { href: '/admin/solicitudes', label: 'Solicitudes', icon: Inbox },
   { href: '/admin/mensajes', label: 'Mensajes', icon: MessageSquare },
   { href: '/admin/perfil-empresa', label: 'Perfil de empresa', icon: Building2 },
+  // La empresa cliente ve aquí el avance de sus candidatos; el equipo lo ve en Expedientes.
+  { href: '/admin/incorporaciones', label: 'Mis incorporaciones', icon: UserCheck, companyOnly: true },
   { href: '/admin/candidatos', label: 'Buscar candidatos', icon: Users, adminOnly: true },
   { href: '/admin/procesos', label: 'Mis procesos', icon: Workflow, adminOnly: true },
   { href: '/admin/expedientes', label: 'Expedientes', icon: FolderOpen, adminOnly: true },
+  { href: '/admin/empresas', label: 'Empresas cliente', icon: Building, adminOnly: true },
+  { href: '/admin/consultas', label: 'Consultas', icon: Inbox, adminOnly: true },
   // La bandeja de denuncias no estaba en ningún menú: se abría solo escribiendo
   // la dirección. La directriz 1.2 de Apple no se conforma con que exista el
   // botón de denunciar, pide que alguien las atienda, y nadie atiende una
@@ -53,11 +60,13 @@ const NAV: Array<{ href: string; label: string; icon: typeof Megaphone; exact?: 
   { href: '/admin/metricas', label: 'Métricas', icon: BarChart3, adminOnly: true },
   { href: '/admin/busqueda-avanzada', label: 'Búsqueda avanzada', icon: Search, adminOnly: true },
   { href: '/admin/busquedas-guardadas', label: 'Búsquedas guardadas', icon: BookmarkCheck, adminOnly: true },
+  { href: '/admin/actividad', label: 'Actividad', icon: Activity, adminOnly: true },
   { href: '/admin/favoritos', label: 'Favoritos', icon: Heart, adminOnly: true },
   { href: '/admin/comparador', label: 'Comparador', icon: GitCompare, adminOnly: true },
   { href: '/admin/plantillas', label: 'Plantillas', icon: FileText, adminOnly: true },
   { href: '/admin/notificaciones', label: 'Notificaciones', icon: Bell },
-  { href: '/admin/facturacion', label: 'Facturación', icon: CreditCard, adminOnly: true },
+  // Equipo: todas las empresas. Empresa cliente: la suya (ver la página).
+  { href: '/admin/facturacion', label: 'Facturación', icon: CreditCard },
 ];
 
 export function AdminSidebar({ isAdmin = false }: { isAdmin?: boolean }) {
@@ -70,7 +79,7 @@ export function AdminSidebar({ isAdmin = false }: { isAdmin?: boolean }) {
       </div>
 
       <nav className="flex-1 space-y-1 px-3 py-4">
-        {NAV.filter((item) => !item.adminOnly || isAdmin).map((item) => {
+        {NAV.filter((item) => (item.adminOnly ? isAdmin : item.companyOnly ? !isAdmin : true)).map((item) => {
           const active = item.exact ? pathname === item.href : pathname.startsWith(item.href);
           return (
             <Link

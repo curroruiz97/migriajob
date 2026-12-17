@@ -28,6 +28,8 @@ const esquema = z.object({
   company: z.string().trim().max(160).optional().or(z.literal('')),
   sector: z.string().trim().max(60).optional().or(z.literal('')),
   message: z.string().trim().min(10, 'Cuéntanos un poco más, con una línea no podemos ayudarte.').max(4000),
+  market: z.enum(['es', 'pe']).optional(),
+  source_path: z.string().trim().max(120).regex(/^\/[a-z0-9\-/]*$/).optional(),
 });
 
 export type EstadoContacto = { ok?: true; error?: string };
@@ -51,6 +53,8 @@ export async function enviarConsultaAction(
     company: formData.get('company') ?? '',
     sector: formData.get('sector') ?? '',
     message: formData.get('message'),
+    market: formData.get('market') || undefined,
+    source_path: formData.get('source_path') || undefined,
   });
 
   if (!parsed.success) {
@@ -63,25 +67,44 @@ export async function enviarConsultaAction(
     return { error: `No hemos podido registrar tu consulta. Escríbenos a ${CORREO_EQUIPO} y la atendemos igual.` };
   }
 
-  const { data: consulta, error } = await supabase
-    .from('contact_requests')
-    .insert({
-      name: parsed.data.name,
-      email: parsed.data.email,
-      phone: parsed.data.phone || null,
-      role: parsed.data.role,
-      company: parsed.data.company || null,
-      sector: parsed.data.sector || null,
-      message: parsed.data.message,
-      source_path: '/contacto',
-    })
-    .select('id')
-    .single<{ id: string }>();
+  const fila: {
+    name: string;
+    email: string;
+    phone: string | null;
+    role: string;
+    company: string | null;
+    sector: string | null;
+    message: string;
+    source_path: string;
+    market?: string;
+  } = {
+    name: parsed.data.name,
+    email: parsed.data.email,
+    phone: parsed.data.phone || null,
+    role: parsed.data.role,
+    company: parsed.data.company || null,
+    sector: parsed.data.sector || null,
+    message: parsed.data.message,
+    source_path: parsed.data.source_path ?? '/contacto',
+  };
+  const guardar = (conMercado: boolean) =>
+    supabase
+      .from('contact_requests')
+      .insert(conMercado && parsed.data.market ? { ...fila, market: parsed.data.market } : { ...fila })
+      .select('id')
+      .single<{ id: string }>();
 
-  if (error) {
+  let { data: consulta, error } = await guardar(true);
+  // Si la columna «market» aún no existe (migración 0024 sin aplicar), la
+  // consulta se guarda igual sin el mercado: no se pierde el contacto.
+  if (error && parsed.data.market && error.message.includes('market')) {
+    ({ data: consulta, error } = await guardar(false));
+  }
+
+  if (error || !consulta) {
     // El caso más probable aquí es que la migración 0021 no se haya ejecutado
     // todavía. No dejamos al visitante sin salida: le damos el correo.
-    console.error('[contacto] no se pudo guardar la consulta:', error.message);
+    console.error('[contacto] no se pudo guardar la consulta:', error?.message);
     return { error: `No hemos podido registrar tu consulta. Escríbenos a ${CORREO_EQUIPO} y la atendemos igual.` };
   }
 
@@ -103,11 +126,12 @@ export async function enviarConsultaAction(
             contact_request_id: consulta.id,
             email: parsed.data.email,
             role: parsed.data.role,
+            link: `/admin/consultas/${consulta.id}`,
           },
           push: {
             title: 'Nueva consulta en MigriaJob',
             body: `${quien} — ${resumen}`,
-            link: '/admin/notificaciones',
+            link: `/admin/consultas/${consulta.id}`,
           },
         })
       )

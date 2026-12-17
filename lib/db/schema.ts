@@ -49,6 +49,7 @@ export const applicationStatus = pgEnum('application_status', [
   'shortlisted',
   'rejected',
   'hired',
+  'withdrawn',
 ]);
 export const availabilityStatus = pgEnum('availability_status', [
   'open',
@@ -530,10 +531,12 @@ export const journeyStage = pgEnum('journey_stage', [
   'seleccionado',
   'inicio_proceso',
   'expediente_presentado',
+  'notificado',
   'revision_administrativa',
   'evaluacion_expediente',
   'coordinacion_incorporacion',
   'esperando_resolucion',
+  'detalles_migratorios_finales',
   'resolucion_favorable',
   'gestion_consular',
   'preparando_viaje',

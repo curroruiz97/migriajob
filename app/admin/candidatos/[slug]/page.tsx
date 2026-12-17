@@ -13,6 +13,12 @@ import { FavoriteButton } from '@/components/admin/favorite-button';
 import { StartConversationButton } from '@/components/admin/start-conversation-button';
 import { ReportDialog } from '@/components/moderation/report-dialog';
 import type { Database } from '@/lib/supabase/types';
+import { BloquearCandidatoButton } from '@/components/admin/bloquear-candidato-button';
+import { ProponerOfertaButton } from '@/components/admin/proponer-oferta-button';
+import { AbrirExpedienteButton } from '@/components/admin/abrir-expediente-button';
+import { HistorialCandidato } from '@/components/admin/historial-candidato';
+import { cargarHistorial } from '@/lib/db/historial-candidato';
+import { enlaceWhatsApp } from '@/lib/consultas';
 
 type Candidate = Database['public']['Tables']['candidates']['Row'];
 
@@ -177,6 +183,43 @@ export default async function CandidatoAdminPage({
     email = candidate.email;
   }
 
+  // Herramientas del equipo (ajustes de Talnet, punto 15).
+  let otrasOfertas: Array<{ id: string; title: string; company: string | null }> = [];
+  let empresas: Array<{ id: string; name: string }> = [];
+  let expedienteId: string | null = null;
+  let historial: Awaited<ReturnType<typeof cargarHistorial>> = [];
+  if (isAdmin) {
+    const [{ data: jobs }, { data: comps }, { data: journey }, { data: yaInscrito }, eventos] = await Promise.all([
+      supabase
+        .from('jobs')
+        .select('id, title, company:companies(name)')
+        .eq('status', 'published')
+        .order('created_at', { ascending: false }),
+      supabase.from('companies').select('id, name').order('name'),
+      supabase
+        .from('candidate_journey')
+        .select('id')
+        .eq('candidate_id', candidate.id)
+        .order('created_at', { ascending: false })
+        .limit(1)
+        .maybeSingle(),
+      supabase.from('applications').select('job_id').eq('candidate_id', candidate.id),
+      cargarHistorial(candidate.id),
+    ]);
+    const inscritas = new Set((yaInscrito ?? []).map((a) => a.job_id as string));
+    otrasOfertas = ((jobs ?? []) as unknown as Array<{ id: string; title: string; company: { name: string } | { name: string }[] | null }>)
+      .filter((o) => !inscritas.has(o.id))
+      .map((o) => ({
+        id: o.id,
+        title: o.title,
+        company: (Array.isArray(o.company) ? o.company[0] : o.company)?.name ?? null,
+      }));
+    empresas = (comps ?? []) as Array<{ id: string; name: string }>;
+    expedienteId = (journey?.id as string | undefined) ?? null;
+    historial = eventos;
+  }
+  const whatsapp = isAdmin ? enlaceWhatsApp(phone, `Hola ${fullName.split(' ')[0]}, te escribimos de Talnet.`) : null;
+
   const initials = fullName.split(' ').map((s) => s[0]).slice(0, 2).join('').toUpperCase();
   const age = computeAge(candidate.date_of_birth);
   const experiences = (Array.isArray(candidate.experience) ? candidate.experience : []) as ExperienceItem[];
@@ -226,6 +269,31 @@ export default async function CandidatoAdminPage({
             <StartConversationButton candidateUserId={candidate.profile_id} candidateName={fullName} />
           )}
           <FavoriteButton candidateId={candidate.id} initial={alreadyFavorite} />
+          {whatsapp && (
+            <a
+              href={whatsapp}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-1.5 rounded-lg bg-[#25D366] px-3 py-1.5 text-xs font-medium text-white hover:opacity-90"
+            >
+              WhatsApp
+            </a>
+          )}
+          {isAdmin &&
+            (expedienteId ? (
+              <Link
+                href={`/admin/expedientes/${expedienteId}`}
+                className="inline-flex items-center gap-1.5 rounded-lg border border-border px-3 py-1.5 text-xs font-medium hover:bg-muted"
+              >
+                <FolderOpen className="h-3.5 w-3.5" /> Ver expediente
+              </Link>
+            ) : (
+              <>
+                <ProponerOfertaButton candidateId={candidate.id} ofertas={otrasOfertas} />
+                <AbrirExpedienteButton candidateId={candidate.id} empresas={empresas} />
+              </>
+            ))}
+          {isAdmin && <BloquearCandidatoButton candidateId={candidate.id} bloqueado={!!candidate.blocked_at} />}
           {/* DENUNCIAR EL PERFIL.
               Estaba solo en la ficha publica (/perfiles/[slug]), y una empresa
               con la sesion abierta lee los perfiles aqui: desde el menu,
@@ -240,7 +308,15 @@ export default async function CandidatoAdminPage({
             variant="ghost"
           />
         </div>
+        {isAdmin && candidate.blocked_at && (
+          <p className="mt-3 rounded-lg bg-destructive/10 px-3 py-2 text-xs text-destructive">
+            Perfil bloqueado el {fmtDate(candidate.blocked_at)}
+            {candidate.blocked_reason ? `: ${candidate.blocked_reason}` : ''}. No sale en el catálogo ni puede inscribirse.
+          </p>
+        )}
       </section>
+
+      {isAdmin && <HistorialCandidato eventos={historial} />}
 
       {/* ═══════════════════════════════════════════
           1. DATOS PERSONALES

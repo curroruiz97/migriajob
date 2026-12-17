@@ -26,6 +26,7 @@ import { Switch } from '@/components/ui/switch';
 import { Separator } from '@/components/ui/separator';
 import Link from 'next/link';
 import { cn } from '@/lib/utils';
+import { TIPOS_DOCUMENTO_IDENTIDAD } from '@/lib/validations/auth';
 
 const NACIONALIDADES = [
   'España', 'Perú', 'Colombia', 'Venezuela', 'Ecuador', 'Argentina', 'México',
@@ -52,6 +53,8 @@ export interface CandidateDefaults {
   email: string;
   dateOfBirth: string;
   nationality: string;
+  documentType: string;
+  documentNumber: string;
   locationCity: string;
   locationCountry: string;
   headline: string;
@@ -91,6 +94,8 @@ export function CandidatePerfil({
     phone: defaults.phone,
     dateOfBirth: defaults.dateOfBirth,
     nationality: defaults.nationality,
+    documentType: defaults.documentType,
+    documentNumber: defaults.documentNumber,
     locationCity: defaults.locationCity,
     locationCountry: defaults.locationCountry,
     headline: defaults.headline,
@@ -107,6 +112,7 @@ export function CandidatePerfil({
   const [willingToRelocate, setWillingToRelocate] = useState(defaults.willingToRelocate);
   const [available, setAvailable] = useState(availability !== 'closed');
   const [saving, startSave] = useTransition();
+  const [saveError, setSaveError] = useState<string | null>(null);
   const [savingAvail, startAvail] = useTransition();
 
   const set = (k: keyof typeof form) => (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) =>
@@ -118,6 +124,7 @@ export function CandidatePerfil({
     const its = [
       { key: 'foto', label: 'Foto de perfil', done: !!avatarUrl, w: 8 },
       { key: 'nombre', label: 'Nombre completo', done: form.fullName.trim().length > 0, w: 8 },
+      { key: 'doc', label: 'Documento de identidad', done: form.documentNumber.trim().length >= 5, w: 6 },
       { key: 'nac', label: 'Fecha de nacimiento', done: form.dateOfBirth.trim() !== '', w: 6 },
       { key: 'nacionalidad', label: 'Nacionalidad', done: form.nationality.trim() !== '', w: 6 },
       { key: 'tel', label: 'Teléfono', done: form.phone.trim() !== '', w: 6 },
@@ -139,6 +146,7 @@ export function CandidatePerfil({
   const pending = items.filter((i) => !i.done && !i.opt);
 
   function submit() {
+    setSaveError(null);
     startSave(async () => {
       const fd = new FormData();
       Object.entries(form).forEach(([k, v]) => fd.set(k, v));
@@ -149,6 +157,8 @@ export function CandidatePerfil({
       if (!res || !('error' in res)) {
         router.refresh();
         setOpen(false);
+      } else {
+        setSaveError((res as { error?: string }).error ?? 'No se ha podido guardar.');
       }
     });
   }
@@ -282,7 +292,15 @@ export function CandidatePerfil({
               <Section title="Datos personales">
                 <AvatarUpload currentUrl={avatarUrl} initials={initials} />
                 <Grid>
-                  <FieldEl label="Nombre completo"><Input value={form.fullName} onChange={set('fullName')} /></FieldEl>
+                  <FieldEl label="Nombre y apellidos *"><Input value={form.fullName} onChange={set('fullName')} /></FieldEl>
+                  <FieldEl label="Documento de identidad *">
+                    <div className="flex gap-2">
+                      <SelectEl value={form.documentType || 'DNI'} onChange={set('documentType')}>
+                        {TIPOS_DOCUMENTO_IDENTIDAD.map((t) => <option key={t} value={t}>{t}</option>)}
+                      </SelectEl>
+                      <Input value={form.documentNumber} onChange={set('documentNumber')} placeholder="Número" />
+                    </div>
+                  </FieldEl>
                   <FieldEl label="Fecha de nacimiento">
                     <DateWheelPicker
                       value={form.dateOfBirth}
@@ -438,6 +456,7 @@ export function CandidatePerfil({
             </div>
 
             <div className="border-t border-border p-4" style={{ paddingBottom: 'max(env(safe-area-inset-bottom), 12px)' }}>
+              {saveError && <p className="mb-2 text-center text-sm text-destructive">{saveError}</p>}
               <Button onClick={submit} disabled={saving} className="h-11 w-full rounded-xl text-sm font-semibold">
                 {saving ? 'Guardando…' : 'Guardar cambios'}
               </Button>

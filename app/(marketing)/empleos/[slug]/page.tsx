@@ -8,6 +8,7 @@ import { Button } from '@/components/ui/button';
 import { Container } from '@/components/ui/container';
 import { getJobBySlug } from '@/lib/db/queries';
 import { ReportDialog } from '@/components/moderation/report-dialog';
+import { JobJsonLd } from '@/components/public/job-jsonld';
 
 /**
  * Prerenderizada con revalidación, no `force-dynamic`, y el motivo es el
@@ -72,7 +73,9 @@ export default async function JobDetailPage({
         requirements: string | null; benefits: string | null;
         location: string | null; job_type: string; work_mode: string;
         salary_min: number | null; salary_max: number | null; currency: string | null;
-        skills: string[] | null; company: { name: string } | null;
+        skills: string[] | null; company: { name: string; website?: string | null; logo_url?: string | null } | null;
+        country?: string | null; published_at?: string | null; created_at?: string | null;
+        expires_at?: string | null; status?: string;
       })
     | null;
 
@@ -80,8 +83,14 @@ export default async function JobDetailPage({
 
   const sal = salaryText(job.salary_min, job.salary_max, job.currency);
 
+  const baseUrl = process.env.NEXT_PUBLIC_APP_URL ?? 'https://www.migriajob.com';
+
   return (
     <div className="bg-background">
+      {/* Google for Jobs: solo ofertas publicadas y sin caducar. */}
+      {(job.status ?? 'published') === 'published' && (!job.expires_at || job.expires_at > new Date().toISOString()) && (
+        <JobJsonLd job={job} url={`${baseUrl}/empleos/${slug}`} />
+      )}
       {/* HERO */}
       <section className="border-b border-border bg-hero-gradient">
         <Container size="md" className="py-10 lg:py-14">

@@ -60,8 +60,8 @@ describe('generateJobSlug', () => {
 });
 
 describe('etapas del proceso migratorio', () => {
-  test('son once y empiezan en seleccionado y acaban en bienvenido', () => {
-    expect(JOURNEY_STAGES).toHaveLength(11);
+  test('son trece y empiezan en seleccionado y acaban en bienvenido', () => {
+    expect(JOURNEY_STAGES).toHaveLength(13);
     expect(JOURNEY_STAGES[0].key).toBe('seleccionado');
     expect(JOURNEY_STAGES.at(-1)?.key).toBe('bienvenido');
   });
@@ -76,7 +76,9 @@ describe('etapas del proceso migratorio', () => {
     expect(getStageIndex('expediente_presentado')).toBeGreaterThan(
       getStageIndex('inicio_proceso')
     );
-    expect(getStageIndex('bienvenido')).toBe(10);
+    expect(getStageIndex('notificado')).toBe(getStageIndex('expediente_presentado') + 1);
+    expect(getStageIndex('detalles_migratorios_finales')).toBe(getStageIndex('esperando_resolucion') + 1);
+    expect(getStageIndex('bienvenido')).toBe(12);
   });
 
   test('una clave desconocida no revienta', () => {
@@ -99,6 +101,8 @@ describe('validación de alta de cuenta', () => {
     password: 'unaContraseñaLarga',
     fullName: 'Ana Pérez',
     role: 'candidate',
+    documentType: 'DNI',
+    documentNumber: '12345678Z',
   };
 
   test('acepta un alta correcta', () => {
@@ -111,6 +115,20 @@ describe('validación de alta de cuenta', () => {
 
   test('rechaza contraseñas cortas', () => {
     expect(signUpSchema.safeParse({ ...valido, password: '123' }).success).toBe(false);
+  });
+
+  test('el candidato tiene que dar nombre y apellidos', () => {
+    expect(signUpSchema.safeParse({ ...valido, fullName: 'Ana' }).success).toBe(false);
+  });
+
+  test('el candidato tiene que dar su documento', () => {
+    expect(signUpSchema.safeParse({ ...valido, documentNumber: '' }).success).toBe(false);
+  });
+
+  test('a la empresa no se le pide documento', () => {
+    expect(
+      signUpSchema.safeParse({ ...valido, role: 'employer', fullName: 'Ana', documentNumber: undefined }).success
+    ).toBe(true);
   });
 
   test('rechaza un rol inventado', () => {

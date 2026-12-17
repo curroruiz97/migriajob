@@ -1,4 +1,5 @@
-import { Bell } from 'lucide-react';
+import Link from 'next/link';
+import { Bell, ChevronRight } from 'lucide-react';
 import { createClient } from '@/lib/supabase/server';
 import { getNotifications } from '@/lib/db/queries';
 import { Badge } from '@/components/ui/badge';
@@ -18,6 +19,17 @@ const TYPE_LABELS: Record<string, string> = {
   saved_search_match: 'Nuevos perfiles para tu búsqueda',
   system: 'Sistema',
 };
+
+/**
+ * Adónde lleva cada aviso. Las consultas del formulario guardan su id; el
+ * resto, si lo traen, su enlace.
+ */
+function destino(payload: unknown): string | null {
+  const p = (payload ?? {}) as { link?: string; contact_request_id?: string };
+  if (p.contact_request_id) return `/admin/consultas/${p.contact_request_id}`;
+  if (p.link && p.link.startsWith('/')) return p.link;
+  return null;
+}
 
 export default async function NotificacionesPage() {
   const supabase = await createClient();
@@ -70,6 +82,14 @@ export default async function NotificacionesPage() {
                 <p className="mt-1 text-sm text-foreground">
                   {(n.payload as { message?: string })?.message ?? 'Acción registrada.'}
                 </p>
+                {destino(n.payload) && (
+                  <Link
+                    href={destino(n.payload)!}
+                    className="mt-1 inline-flex items-center gap-0.5 text-xs font-medium text-primary hover:underline"
+                  >
+                    Ver detalle <ChevronRight className="h-3 w-3" />
+                  </Link>
+                )}
               </div>
               {!n.read_at && <MarkReadButton id={n.id} />}
             </li>

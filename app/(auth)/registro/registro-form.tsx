@@ -19,6 +19,7 @@ import { Label } from '@/components/ui/label';
 import { AuthBrandPanel } from '@/components/public/auth-brand-panel';
 import { cn } from '@/lib/utils';
 import { marcarEvento } from '@/components/public/analytics';
+import { TIPOS_DOCUMENTO_IDENTIDAD } from '@/lib/validations/auth';
 
 const initial: AuthState = {};
 
@@ -107,6 +108,39 @@ export function RegistroForm({ initialRole = 'candidate' }: { initialRole?: Role
                 />
               </div>
             </div>
+
+            {role === 'candidate' && (
+              <div className="space-y-1.5">
+                <Label
+                  htmlFor="documentNumber"
+                  className="text-xs font-medium uppercase tracking-wider text-muted-foreground"
+                >
+                  Documento de identidad
+                </Label>
+                <div className="flex gap-2">
+                  <select
+                    name="documentType"
+                    defaultValue="DNI"
+                    aria-label="Tipo de documento"
+                    className="h-11 rounded-xl border border-input bg-background px-3 text-sm"
+                  >
+                    {TIPOS_DOCUMENTO_IDENTIDAD.map((t) => (
+                      <option key={t} value={t}>
+                        {t}
+                      </option>
+                    ))}
+                  </select>
+                  <Input
+                    id="documentNumber"
+                    name="documentNumber"
+                    required
+                    minLength={5}
+                    placeholder="Número"
+                    className="h-11 flex-1 rounded-xl"
+                  />
+                </div>
+              </div>
+            )}
 
             <div className="space-y-1.5">
               <Label

@@ -3,7 +3,7 @@
 import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
 import { createClient } from '@/lib/supabase/server';
-import { signInSchema, signUpSchema } from '@/lib/validations/auth';
+import { normalizarDocumento, signInSchema, signUpSchema } from '@/lib/validations/auth';
 
 export type AuthState = { error?: string; ok?: true };
 
@@ -84,6 +84,8 @@ export async function signUpAction(_prev: AuthState, formData: FormData): Promis
     password: formData.get('password'),
     fullName: formData.get('fullName'),
     role: formData.get('role') ?? 'candidate',
+    documentType: formData.get('documentType') ?? undefined,
+    documentNumber: formData.get('documentNumber') ?? undefined,
   });
   if (!parsed.success) {
     return { error: parsed.error.issues[0]?.message ?? 'Datos no válidos' };
@@ -97,6 +99,13 @@ export async function signUpAction(_prev: AuthState, formData: FormData): Promis
       data: {
         full_name: parsed.data.fullName,
         role: parsed.data.role,
+        // Se pasa a la ficha de candidato la primera vez que guarda su perfil.
+        ...(parsed.data.role === 'candidate' && parsed.data.documentNumber
+          ? {
+              document_type: parsed.data.documentType || 'DNI',
+              document_number: normalizarDocumento(parsed.data.documentNumber),
+            }
+          : {}),
       },
       emailRedirectTo: `${baseUrl}/auth/callback`,
     },

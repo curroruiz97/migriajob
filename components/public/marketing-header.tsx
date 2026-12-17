@@ -11,6 +11,7 @@ const NAV_ITEMS = [
   { href: '/empresas', label: 'Talnet para empresas' },
   { href: '/empleados', label: 'Talnet para empleados' },
   { href: '/migria-espana', label: 'Talnet España' },
+  { href: '/espana-peru', label: 'España · Perú' },
   { href: '/noticias', label: 'Noticias' },
   { href: '/contacto', label: 'Contacto' },
 ];
