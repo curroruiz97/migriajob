@@ -22,7 +22,7 @@ export async function saveSearchAction(input: {
     await supabase.from('saved_searches').insert({
       user_id: user.id,
       name: input.name.trim(),
-      filters: input.filters as Json,
+      filters: (input.filters ?? {}) as NonNullable<Json>,
       alert_frequency: input.alertFrequency ?? 'off',
     });
     revalidatePath('/admin/busquedas-guardadas');

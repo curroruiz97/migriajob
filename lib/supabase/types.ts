@@ -14,11 +14,47 @@ export type Database = {
   }
   public: {
     Tables: {
+      activity_log: {
+        Row: {
+          action: string
+          actor_id: string | null
+          created_at: string
+          entity: string
+          entity_id: string | null
+          id: string
+          meta: NonNullable<Json>
+        }
+        ComputedFields: never
+        Insert: {
+          action: string
+          actor_id?: string | null
+          created_at?: string
+          entity: string
+          entity_id?: string | null
+          id?: string
+          meta?: NonNullable<Json>
+        }
+        Update: {
+          action?: string
+          actor_id?: string | null
+          created_at?: string
+          entity?: string
+          entity_id?: string | null
+          id?: string
+          meta?: NonNullable<Json>
+        }
+        Relationships: [
+          {
+            foreignKeyName: "activity_log_actor_id_fkey"
+            columns: ["actor_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       applications: {
         Row: {
-          previous_status: Database["public"]["Enums"]["application_status"] | null
-          withdrawn_at: string | null
-          proposed_by: string | null
           candidate_id: string
           cover_letter: string | null
           created_at: string
@@ -27,12 +63,15 @@ export type Database = {
           job_id: string
           match_score: number | null
           notes: string | null
+          previous_status:
+            | Database["public"]["Enums"]["application_status"]
+            | null
+          proposed_by: string | null
           status: Database["public"]["Enums"]["application_status"]
+          withdrawn_at: string | null
         }
+        ComputedFields: never
         Insert: {
-          previous_status?: Database["public"]["Enums"]["application_status"] | null
-          withdrawn_at?: string | null
-          proposed_by?: string | null
           candidate_id: string
           cover_letter?: string | null
           created_at?: string
@@ -41,12 +80,14 @@ export type Database = {
           job_id: string
           match_score?: number | null
           notes?: string | null
+          previous_status?:
+            | Database["public"]["Enums"]["application_status"]
+            | null
+          proposed_by?: string | null
           status?: Database["public"]["Enums"]["application_status"]
+          withdrawn_at?: string | null
         }
         Update: {
-          previous_status?: Database["public"]["Enums"]["application_status"] | null
-          withdrawn_at?: string | null
-          proposed_by?: string | null
           candidate_id?: string
           cover_letter?: string | null
           created_at?: string
@@ -55,7 +96,12 @@ export type Database = {
           job_id?: string
           match_score?: number | null
           notes?: string | null
+          previous_status?:
+            | Database["public"]["Enums"]["application_status"]
+            | null
+          proposed_by?: string | null
           status?: Database["public"]["Enums"]["application_status"]
+          withdrawn_at?: string | null
         }
         Relationships: [
           {
@@ -72,6 +118,13 @@ export type Database = {
             referencedRelation: "jobs"
             referencedColumns: ["id"]
           },
+          {
+            foreignKeyName: "applications_proposed_by_fkey"
+            columns: ["proposed_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
         ]
       }
       blocked_users: {
@@ -82,6 +135,7 @@ export type Database = {
           id: string
           reason: string | null
         }
+        ComputedFields: never
         Insert: {
           blocked_id: string
           blocker_id: string
@@ -115,7 +169,6 @@ export type Database = {
       }
       candidate_journey: {
         Row: {
-          company_id: string | null
           candidate_id: string
           close_note: string | null
           close_reason:
@@ -123,6 +176,7 @@ export type Database = {
             | null
           closed_at: string | null
           closed_stage: Database["public"]["Enums"]["journey_stage"] | null
+          company_id: string | null
           created_at: string
           current_stage: Database["public"]["Enums"]["journey_stage"]
           destination_city: string | null
@@ -154,8 +208,8 @@ export type Database = {
           start_date: string | null
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
-          company_id?: string | null
           candidate_id: string
           close_note?: string | null
           close_reason?:
@@ -163,6 +217,7 @@ export type Database = {
             | null
           closed_at?: string | null
           closed_stage?: Database["public"]["Enums"]["journey_stage"] | null
+          company_id?: string | null
           created_at?: string
           current_stage?: Database["public"]["Enums"]["journey_stage"]
           destination_city?: string | null
@@ -195,7 +250,6 @@ export type Database = {
           updated_at?: string
         }
         Update: {
-          company_id?: string | null
           candidate_id?: string
           close_note?: string | null
           close_reason?:
@@ -203,6 +257,7 @@ export type Database = {
             | null
           closed_at?: string | null
           closed_stage?: Database["public"]["Enums"]["journey_stage"] | null
+          company_id?: string | null
           created_at?: string
           current_stage?: Database["public"]["Enums"]["journey_stage"]
           destination_city?: string | null
@@ -243,6 +298,13 @@ export type Database = {
             referencedColumns: ["id"]
           },
           {
+            foreignKeyName: "candidate_journey_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+          {
             foreignKeyName: "candidate_journey_replaces_journey_id_fkey"
             columns: ["replaces_journey_id"]
             isOneToOne: false
@@ -258,6 +320,7 @@ export type Database = {
           id: string
           level: Database["public"]["Enums"]["language_level"]
         }
+        ComputedFields: never
         Insert: {
           candidate_id: string
           code: string
@@ -289,6 +352,7 @@ export type Database = {
           id: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           body: string
           candidate_id: string
@@ -331,6 +395,7 @@ export type Database = {
           id: string
           score: number
         }
+        ComputedFields: never
         Insert: {
           body?: string | null
           candidate_id: string
@@ -373,6 +438,7 @@ export type Database = {
           skill: string
           years: number | null
         }
+        ComputedFields: never
         Insert: {
           candidate_id: string
           created_at?: string
@@ -408,6 +474,7 @@ export type Database = {
           id: string
           label: string
         }
+        ComputedFields: never
         Insert: {
           candidate_id: string
           color?: string | null
@@ -443,13 +510,13 @@ export type Database = {
       }
       candidates: {
         Row: {
-          blocked_at: string | null
-          blocked_reason: string | null
-          blocked_by: string | null
           availability: Database["public"]["Enums"]["availability_status"]
           available_from: string | null
           avatar_url: string | null
           bio: string | null
+          blocked_at: string | null
+          blocked_by: string | null
+          blocked_reason: string | null
           commute_radius_km: number | null
           country_of_origin: string | null
           created_at: string
@@ -504,14 +571,15 @@ export type Database = {
           years_experience: number | null
           years_in_spain: number | null
         }
+        ComputedFields: never
         Insert: {
-          blocked_at?: string | null
-          blocked_reason?: string | null
-          blocked_by?: string | null
           availability?: Database["public"]["Enums"]["availability_status"]
           available_from?: string | null
           avatar_url?: string | null
           bio?: string | null
+          blocked_at?: string | null
+          blocked_by?: string | null
+          blocked_reason?: string | null
           commute_radius_km?: number | null
           country_of_origin?: string | null
           created_at?: string
@@ -567,13 +635,13 @@ export type Database = {
           years_in_spain?: number | null
         }
         Update: {
-          blocked_at?: string | null
-          blocked_reason?: string | null
-          blocked_by?: string | null
           availability?: Database["public"]["Enums"]["availability_status"]
           available_from?: string | null
           avatar_url?: string | null
           bio?: string | null
+          blocked_at?: string | null
+          blocked_by?: string | null
+          blocked_reason?: string | null
           commute_radius_km?: number | null
           country_of_origin?: string | null
           created_at?: string
@@ -630,6 +698,13 @@ export type Database = {
         }
         Relationships: [
           {
+            foreignKeyName: "candidates_blocked_by_fkey"
+            columns: ["blocked_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
             foreignKeyName: "candidates_profile_id_fkey"
             columns: ["profile_id"]
             isOneToOne: true
@@ -665,6 +740,7 @@ export type Database = {
           verified: boolean
           website: string | null
         }
+        ComputedFields: never
         Insert: {
           address_province?: string | null
           billing_address?: string | null
@@ -727,6 +803,148 @@ export type Database = {
           },
         ]
       }
+      company_documents: {
+        Row: {
+          company_id: string
+          created_at: string
+          doc_type: string
+          file_name: string
+          file_path: string
+          file_size: number | null
+          file_type: string | null
+          id: string
+          service_id: string | null
+          title: string
+          uploaded_by: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          company_id: string
+          created_at?: string
+          doc_type?: string
+          file_name: string
+          file_path: string
+          file_size?: number | null
+          file_type?: string | null
+          id?: string
+          service_id?: string | null
+          title: string
+          uploaded_by?: string | null
+        }
+        Update: {
+          company_id?: string
+          created_at?: string
+          doc_type?: string
+          file_name?: string
+          file_path?: string
+          file_size?: number | null
+          file_type?: string | null
+          id?: string
+          service_id?: string | null
+          title?: string
+          uploaded_by?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "company_documents_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "company_documents_service_id_fkey"
+            columns: ["service_id"]
+            isOneToOne: false
+            referencedRelation: "company_services"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "company_documents_uploaded_by_fkey"
+            columns: ["uploaded_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      company_invoices: {
+        Row: {
+          amount: number
+          company_id: string
+          concept: string
+          created_at: string
+          created_by: string | null
+          currency: string
+          due_date: string | null
+          file_name: string | null
+          file_path: string | null
+          id: string
+          issue_date: string
+          number: string | null
+          paid_at: string | null
+          service_id: string | null
+          status: string
+        }
+        ComputedFields: never
+        Insert: {
+          amount: number
+          company_id: string
+          concept: string
+          created_at?: string
+          created_by?: string | null
+          currency?: string
+          due_date?: string | null
+          file_name?: string | null
+          file_path?: string | null
+          id?: string
+          issue_date?: string
+          number?: string | null
+          paid_at?: string | null
+          service_id?: string | null
+          status?: string
+        }
+        Update: {
+          amount?: number
+          company_id?: string
+          concept?: string
+          created_at?: string
+          created_by?: string | null
+          currency?: string
+          due_date?: string | null
+          file_name?: string | null
+          file_path?: string | null
+          id?: string
+          issue_date?: string
+          number?: string | null
+          paid_at?: string | null
+          service_id?: string | null
+          status?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "company_invoices_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "company_invoices_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "company_invoices_service_id_fkey"
+            columns: ["service_id"]
+            isOneToOne: false
+            referencedRelation: "company_services"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       company_reviews: {
         Row: {
           body: string | null
@@ -737,6 +955,7 @@ export type Database = {
           is_public: boolean
           score: number
         }
+        ComputedFields: never
         Insert: {
           body?: string | null
           candidate_id: string
@@ -772,11 +991,69 @@ export type Database = {
           },
         ]
       }
+      company_services: {
+        Row: {
+          amount: number
+          company_id: string
+          concept: string
+          created_at: string
+          created_by: string | null
+          currency: string
+          description: string | null
+          id: string
+          progress_pct: number
+          started_at: string | null
+          status: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          amount?: number
+          company_id: string
+          concept: string
+          created_at?: string
+          created_by?: string | null
+          currency?: string
+          description?: string | null
+          id?: string
+          progress_pct?: number
+          started_at?: string | null
+          status?: string
+          updated_at?: string
+        }
+        Update: {
+          amount?: number
+          company_id?: string
+          concept?: string
+          created_at?: string
+          created_by?: string | null
+          currency?: string
+          description?: string | null
+          id?: string
+          progress_pct?: number
+          started_at?: string | null
+          status?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "company_services_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "company_services_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       contact_requests: {
         Row: {
-          is_spam: boolean
-          market: string | null
-          notes: string | null
           company: string | null
           created_at: string
           email: string
@@ -784,17 +1061,18 @@ export type Database = {
           handled_at: string | null
           handled_by: string | null
           id: string
+          is_spam: boolean
+          market: string | null
           message: string
           name: string
+          notes: string | null
           phone: string | null
           role: string
           sector: string | null
           source_path: string | null
         }
+        ComputedFields: never
         Insert: {
-          is_spam?: boolean
-          market?: string | null
-          notes?: string | null
           company?: string | null
           created_at?: string
           email: string
@@ -802,17 +1080,17 @@ export type Database = {
           handled_at?: string | null
           handled_by?: string | null
           id?: string
+          is_spam?: boolean
+          market?: string | null
           message: string
           name: string
+          notes?: string | null
           phone?: string | null
           role: string
           sector?: string | null
           source_path?: string | null
         }
         Update: {
-          is_spam?: boolean
-          market?: string | null
-          notes?: string | null
           company?: string | null
           created_at?: string
           email?: string
@@ -820,8 +1098,11 @@ export type Database = {
           handled_at?: string | null
           handled_by?: string | null
           id?: string
+          is_spam?: boolean
+          market?: string | null
           message?: string
           name?: string
+          notes?: string | null
           phone?: string | null
           role?: string
           sector?: string | null
@@ -851,6 +1132,7 @@ export type Database = {
           target_id: string
           target_type: Database["public"]["Enums"]["report_target"]
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           details?: string | null
@@ -902,6 +1184,7 @@ export type Database = {
           id: string
           last_message_at: string
         }
+        ComputedFields: never
         Insert: {
           candidate_id: string
           created_at?: string
@@ -943,6 +1226,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           environment?: string | null
@@ -971,6 +1255,61 @@ export type Database = {
           },
         ]
       }
+      expediente_documents: {
+        Row: {
+          created_at: string
+          doc_type: string
+          file_name: string
+          file_path: string
+          file_size: number | null
+          file_type: string | null
+          id: string
+          journey_id: string
+          notes: string | null
+          uploaded_by: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          doc_type: string
+          file_name: string
+          file_path: string
+          file_size?: number | null
+          file_type?: string | null
+          id?: string
+          journey_id: string
+          notes?: string | null
+          uploaded_by?: string | null
+        }
+        Update: {
+          created_at?: string
+          doc_type?: string
+          file_name?: string
+          file_path?: string
+          file_size?: number | null
+          file_type?: string | null
+          id?: string
+          journey_id?: string
+          notes?: string | null
+          uploaded_by?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "expediente_documents_journey_id_fkey"
+            columns: ["journey_id"]
+            isOneToOne: false
+            referencedRelation: "candidate_journey"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "expediente_documents_uploaded_by_fkey"
+            columns: ["uploaded_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       expediente_observations: {
         Row: {
           body: string
@@ -982,6 +1321,7 @@ export type Database = {
           journey_id: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           body: string
           category?: Database["public"]["Enums"]["observation_category"]
@@ -1036,6 +1376,7 @@ export type Database = {
           status: Database["public"]["Enums"]["payment_status"]
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           amount: number
           concept?: Database["public"]["Enums"]["payment_concept"]
@@ -1098,6 +1439,7 @@ export type Database = {
           payment_id: string | null
           uploaded_by: string | null
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           description?: string | null
@@ -1146,282 +1488,6 @@ export type Database = {
           },
         ]
       }
-      activity_log: {
-        Row: {
-          action: string
-          actor_id: string | null
-          created_at: string
-          entity: string
-          entity_id: string | null
-          id: string
-          meta: Json
-        }
-        Insert: {
-          action: string
-          actor_id?: string | null
-          created_at?: string
-          entity: string
-          entity_id?: string | null
-          id?: string
-          meta?: Json
-        }
-        Update: {
-          action?: string
-          actor_id?: string | null
-          created_at?: string
-          entity?: string
-          entity_id?: string | null
-          id?: string
-          meta?: Json
-        }
-        Relationships: []
-      }
-      company_documents: {
-        Row: {
-          company_id: string
-          created_at: string
-          doc_type: string
-          file_name: string
-          file_path: string
-          file_size: number | null
-          file_type: string | null
-          id: string
-          service_id: string | null
-          title: string
-          uploaded_by: string | null
-        }
-        Insert: {
-          company_id: string
-          created_at?: string
-          doc_type?: string
-          file_name: string
-          file_path: string
-          file_size?: number | null
-          file_type?: string | null
-          id?: string
-          service_id?: string | null
-          title: string
-          uploaded_by?: string | null
-        }
-        Update: {
-          company_id?: string
-          created_at?: string
-          doc_type?: string
-          file_name?: string
-          file_path?: string
-          file_size?: number | null
-          file_type?: string | null
-          id?: string
-          service_id?: string | null
-          title?: string
-          uploaded_by?: string | null
-        }
-        Relationships: []
-      }
-      company_invoices: {
-        Row: {
-          amount: number
-          company_id: string
-          concept: string
-          created_at: string
-          created_by: string | null
-          currency: string
-          due_date: string | null
-          file_name: string | null
-          file_path: string | null
-          id: string
-          issue_date: string
-          number: string | null
-          paid_at: string | null
-          service_id: string | null
-          status: string
-        }
-        Insert: {
-          amount: number
-          company_id: string
-          concept: string
-          created_at?: string
-          created_by?: string | null
-          currency?: string
-          due_date?: string | null
-          file_name?: string | null
-          file_path?: string | null
-          id?: string
-          issue_date?: string
-          number?: string | null
-          paid_at?: string | null
-          service_id?: string | null
-          status?: string
-        }
-        Update: {
-          amount?: number
-          company_id?: string
-          concept?: string
-          created_at?: string
-          created_by?: string | null
-          currency?: string
-          due_date?: string | null
-          file_name?: string | null
-          file_path?: string | null
-          id?: string
-          issue_date?: string
-          number?: string | null
-          paid_at?: string | null
-          service_id?: string | null
-          status?: string
-        }
-        Relationships: []
-      }
-      company_services: {
-        Row: {
-          amount: number
-          company_id: string
-          concept: string
-          created_at: string
-          created_by: string | null
-          currency: string
-          description: string | null
-          id: string
-          progress_pct: number
-          started_at: string | null
-          status: string
-          updated_at: string
-        }
-        Insert: {
-          amount?: number
-          company_id: string
-          concept: string
-          created_at?: string
-          created_by?: string | null
-          currency?: string
-          description?: string | null
-          id?: string
-          progress_pct?: number
-          started_at?: string | null
-          status?: string
-          updated_at?: string
-        }
-        Update: {
-          amount?: number
-          company_id?: string
-          concept?: string
-          created_at?: string
-          created_by?: string | null
-          currency?: string
-          description?: string | null
-          id?: string
-          progress_pct?: number
-          started_at?: string | null
-          status?: string
-          updated_at?: string
-        }
-        Relationships: []
-      }
-      expediente_documents: {
-        Row: {
-          created_at: string
-          doc_type: string
-          file_name: string
-          file_path: string
-          file_size: number | null
-          file_type: string | null
-          id: string
-          journey_id: string
-          notes: string | null
-          uploaded_by: string | null
-        }
-        Insert: {
-          created_at?: string
-          doc_type: string
-          file_name: string
-          file_path: string
-          file_size?: number | null
-          file_type?: string | null
-          id?: string
-          journey_id: string
-          notes?: string | null
-          uploaded_by?: string | null
-        }
-        Update: {
-          created_at?: string
-          doc_type?: string
-          file_name?: string
-          file_path?: string
-          file_size?: number | null
-          file_type?: string | null
-          id?: string
-          journey_id?: string
-          notes?: string | null
-          uploaded_by?: string | null
-        }
-        Relationships: []
-      }
-      process_evaluations: {
-        Row: {
-          created_at: string
-          created_by: string | null
-          file_name: string | null
-          file_path: string | null
-          id: string
-          notes: string | null
-          process_id: string
-          score: number | null
-          title: string
-        }
-        Insert: {
-          created_at?: string
-          created_by?: string | null
-          file_name?: string | null
-          file_path?: string | null
-          id?: string
-          notes?: string | null
-          process_id: string
-          score?: number | null
-          title: string
-        }
-        Update: {
-          created_at?: string
-          created_by?: string | null
-          file_name?: string | null
-          file_path?: string | null
-          id?: string
-          notes?: string | null
-          process_id?: string
-          score?: number | null
-          title?: string
-        }
-        Relationships: []
-      }
-      process_stage_defs: {
-        Row: {
-          base_stage: Database["public"]["Enums"]["process_stage"]
-          color: string
-          company_id: string | null
-          created_at: string
-          id: string
-          name: string
-          position: number
-        }
-        Insert: {
-          base_stage?: Database["public"]["Enums"]["process_stage"]
-          color?: string
-          company_id?: string | null
-          created_at?: string
-          id?: string
-          name: string
-          position?: number
-        }
-        Update: {
-          base_stage?: Database["public"]["Enums"]["process_stage"]
-          color?: string
-          company_id?: string | null
-          created_at?: string
-          id?: string
-          name?: string
-          position?: number
-        }
-        Relationships: []
-      }
       favorites: {
         Row: {
           candidate_id: string
@@ -1429,6 +1495,7 @@ export type Database = {
           employer_id: string
           id: string
         }
+        ComputedFields: never
         Insert: {
           candidate_id: string
           created_at?: string
@@ -1468,6 +1535,7 @@ export type Database = {
           last_sent_at: string | null
           query: string | null
         }
+        ComputedFields: never
         Insert: {
           active?: boolean | null
           candidate_id: string
@@ -1503,6 +1571,7 @@ export type Database = {
           job_id: string
           viewer_id: string | null
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -1565,6 +1634,7 @@ export type Database = {
           views_count: number | null
           work_mode: Database["public"]["Enums"]["work_mode"]
         }
+        ComputedFields: never
         Insert: {
           applications_count?: number | null
           benefits?: string | null
@@ -1587,7 +1657,7 @@ export type Database = {
           requirements?: string | null
           salary_max?: number | null
           salary_min?: number | null
-          search_vector?: unknown
+          search_vector?: never
           skills?: string[] | null
           slug: string
           start_date?: string | null
@@ -1619,7 +1689,7 @@ export type Database = {
           requirements?: string | null
           salary_max?: number | null
           salary_min?: number | null
-          search_vector?: unknown
+          search_vector?: never
           skills?: string[] | null
           slug?: string
           start_date?: string | null
@@ -1648,6 +1718,7 @@ export type Database = {
           notes: string | null
           stage: Database["public"]["Enums"]["journey_stage"]
         }
+        ComputedFields: never
         Insert: {
           changed_by?: string | null
           created_at?: string
@@ -1689,6 +1760,7 @@ export type Database = {
           id: string
           name: string
         }
+        ComputedFields: never
         Insert: {
           body: string
           created_at?: string
@@ -1722,6 +1794,7 @@ export type Database = {
           read_at: string | null
           sender_id: string
         }
+        ComputedFields: never
         Insert: {
           body: string
           conversation_id: string
@@ -1763,6 +1836,7 @@ export type Database = {
           type: Database["public"]["Enums"]["notification_type"]
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           channel: string
           enabled?: boolean
@@ -1791,15 +1865,16 @@ export type Database = {
         Row: {
           created_at: string
           id: string
-          payload: Json
+          payload: NonNullable<Json>
           read_at: string | null
           type: Database["public"]["Enums"]["notification_type"]
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
-          payload?: Json
+          payload?: NonNullable<Json>
           read_at?: string | null
           type: Database["public"]["Enums"]["notification_type"]
           user_id: string
@@ -1807,7 +1882,7 @@ export type Database = {
         Update: {
           created_at?: string
           id?: string
-          payload?: Json
+          payload?: NonNullable<Json>
           read_at?: string | null
           type?: Database["public"]["Enums"]["notification_type"]
           user_id?: string
@@ -1832,6 +1907,7 @@ export type Database = {
           name: string
           position: number
         }
+        ComputedFields: never
         Insert: {
           color?: string | null
           created_at?: string
@@ -1860,6 +1936,97 @@ export type Database = {
           },
         ]
       }
+      process_evaluations: {
+        Row: {
+          created_at: string
+          created_by: string | null
+          file_name: string | null
+          file_path: string | null
+          id: string
+          notes: string | null
+          process_id: string
+          score: number | null
+          title: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          created_by?: string | null
+          file_name?: string | null
+          file_path?: string | null
+          id?: string
+          notes?: string | null
+          process_id: string
+          score?: number | null
+          title: string
+        }
+        Update: {
+          created_at?: string
+          created_by?: string | null
+          file_name?: string | null
+          file_path?: string | null
+          id?: string
+          notes?: string | null
+          process_id?: string
+          score?: number | null
+          title?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "process_evaluations_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "process_evaluations_process_id_fkey"
+            columns: ["process_id"]
+            isOneToOne: false
+            referencedRelation: "selection_processes"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      process_stage_defs: {
+        Row: {
+          base_stage: Database["public"]["Enums"]["process_stage"]
+          color: string
+          company_id: string | null
+          created_at: string
+          id: string
+          name: string
+          position: number
+        }
+        ComputedFields: never
+        Insert: {
+          base_stage?: Database["public"]["Enums"]["process_stage"]
+          color?: string
+          company_id?: string | null
+          created_at?: string
+          id?: string
+          name: string
+          position?: number
+        }
+        Update: {
+          base_stage?: Database["public"]["Enums"]["process_stage"]
+          color?: string
+          company_id?: string | null
+          created_at?: string
+          id?: string
+          name?: string
+          position?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "process_stage_defs_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       profiles: {
         Row: {
           avatar_url: string | null
@@ -1871,6 +2038,7 @@ export type Database = {
           role: Database["public"]["Enums"]["user_role"]
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           avatar_url?: string | null
           created_at?: string
@@ -1900,6 +2068,7 @@ export type Database = {
           id: string
           job_id: string
         }
+        ComputedFields: never
         Insert: {
           candidate_id: string
           created_at?: string
@@ -1933,16 +2102,17 @@ export type Database = {
         Row: {
           alert_frequency: Database["public"]["Enums"]["alert_frequency"]
           created_at: string
-          filters: Json
+          filters: NonNullable<Json>
           id: string
           last_alert_at: string | null
           name: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           alert_frequency?: Database["public"]["Enums"]["alert_frequency"]
           created_at?: string
-          filters: Json
+          filters: NonNullable<Json>
           id?: string
           last_alert_at?: string | null
           name: string
@@ -1951,7 +2121,7 @@ export type Database = {
         Update: {
           alert_frequency?: Database["public"]["Enums"]["alert_frequency"]
           created_at?: string
-          filters?: Json
+          filters?: NonNullable<Json>
           id?: string
           last_alert_at?: string | null
           name?: string
@@ -1969,7 +2139,6 @@ export type Database = {
       }
       selection_processes: {
         Row: {
-          stage_def_id: string | null
           candidate_id: string
           company_id: string | null
           created_at: string
@@ -1978,10 +2147,11 @@ export type Database = {
           job_id: string | null
           notes: string | null
           stage: Database["public"]["Enums"]["process_stage"]
+          stage_def_id: string | null
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
-          stage_def_id?: string | null
           candidate_id: string
           company_id?: string | null
           created_at?: string
@@ -1990,10 +2160,10 @@ export type Database = {
           job_id?: string | null
           notes?: string | null
           stage?: Database["public"]["Enums"]["process_stage"]
+          stage_def_id?: string | null
           updated_at?: string
         }
         Update: {
-          stage_def_id?: string | null
           candidate_id?: string
           company_id?: string | null
           created_at?: string
@@ -2002,6 +2172,7 @@ export type Database = {
           job_id?: string | null
           notes?: string | null
           stage?: Database["public"]["Enums"]["process_stage"]
+          stage_def_id?: string | null
           updated_at?: string
         }
         Relationships: [
@@ -2033,6 +2204,13 @@ export type Database = {
             referencedRelation: "jobs"
             referencedColumns: ["id"]
           },
+          {
+            foreignKeyName: "selection_processes_stage_def_id_fkey"
+            columns: ["stage_def_id"]
+            isOneToOne: false
+            referencedRelation: "process_stage_defs"
+            referencedColumns: ["id"]
+          },
         ]
       }
     }
@@ -2041,7 +2219,7 @@ export type Database = {
     }
     Functions: {
       auth_role: {
-        Args: never
+        Args: Record<PropertyKey, never>
         Returns: Database["public"]["Enums"]["user_role"]
       }
       compute_match_score: {
@@ -2050,14 +2228,18 @@ export type Database = {
       }
       is_blocked_between: { Args: { a: string; b: string }; Returns: boolean }
       posibles_duplicados: {
-        Args: never
-        Returns: { motivo: string; valor: string; candidatos: string[] }[]
+        Args: Record<PropertyKey, never>
+        Returns: {
+          candidatos: string[]
+          motivo: string
+          valor: string
+        }[]
       }
       profile_completeness: {
         Args: { p_candidate_id: string }
         Returns: number
       }
-      show_limit: { Args: never; Returns: number }
+      show_limit: { Args: Record<PropertyKey, never>; Returns: number }
       show_trgm: { Args: { "": string }; Returns: string[] }
     }
     Enums: {
