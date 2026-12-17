@@ -3,6 +3,7 @@
 import { revalidatePath } from 'next/cache';
 import { createClient } from '@/lib/supabase/server';
 import { safeAction } from '@/lib/actions/safe';
+import { esNombreCompleto, normalizarDocumento } from '@/lib/validations/auth';
 
 async function requireUser() {
   const supabase = await createClient();
@@ -46,8 +47,14 @@ export async function updateProfileAction(_prev: unknown, formData: FormData) {
       }
     };
 
-    const fullName = String(formData.get('fullName') ?? '').trim();
+    const fullName = String(formData.get('fullName') ?? '').trim().replace(/\s+/g, ' ');
     const phone = str('phone');
+    const documentNumber = normalizarDocumento(String(formData.get('documentNumber') ?? ''));
+    const documentType = str('documentType') ?? 'DNI';
+
+    // Nombre completo y documento obligatorios (ajustes de Talnet, punto 9).
+    if (!esNombreCompleto(fullName)) return { error: 'Escribe tu nombre y tus apellidos.' as string };
+    if (documentNumber.length < 5) return { error: 'Escribe tu número de documento de identidad.' as string };
 
     // profiles
     await supabase
@@ -59,6 +66,8 @@ export async function updateProfileAction(_prev: unknown, formData: FormData) {
     const candidateData = {
       full_name: fullName || null,
       phone: phone || null,
+      document_type: documentType,
+      document_number: documentNumber,
       headline: str('headline'),
       current_role: str('currentRole'),
       bio: str('bio'),

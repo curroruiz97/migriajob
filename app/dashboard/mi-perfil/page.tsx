@@ -63,6 +63,10 @@ export default async function MiPerfilPage() {
     email: user?.email ?? '',
     dateOfBirth: (c.date_of_birth as string | null) ?? '',
     nationality: (c.country_of_origin as string | null) ?? '',
+    // Si aún no tiene ficha, lo que dio al registrarse.
+    documentType: (c.document_type as string | null) ?? (user?.user_metadata?.document_type as string | undefined) ?? 'DNI',
+    documentNumber:
+      (c.document_number as string | null) ?? (user?.user_metadata?.document_number as string | undefined) ?? '',
     locationCity: (c.location_city as string | null) ?? '',
     locationCountry: (c.location_country as string | null) ?? '',
     headline: (c.headline as string | null) ?? '',

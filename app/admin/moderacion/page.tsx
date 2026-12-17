@@ -3,6 +3,15 @@ import { createClient } from '@/lib/supabase/server';
 import { Badge } from '@/components/ui/badge';
 import { REPORT_REASONS, TARGET_LABEL, type ReportTarget } from '@/lib/moderation/reasons';
 import { ReportActions } from './report-actions';
+import Link from 'next/link';
+import { BloquearCandidatoButton } from '@/components/admin/bloquear-candidato-button';
+
+const MOTIVO_DUPLICADO: Record<string, string> = {
+  documento: 'Mismo documento',
+  email: 'Mismo correo',
+  telefono: 'Mismo teléfono',
+  nombre: 'Mismo nombre',
+};
 
 export const metadata = { title: 'Moderación' };
 export const dynamic = 'force-dynamic';
@@ -79,6 +88,24 @@ export default async function ModeracionPage() {
     .limit(200);
 
   const reports = (data ?? []) as unknown as Report[];
+
+  // Bloqueados y posibles duplicados (ajustes de Talnet, punto 9).
+  const [{ data: bloqueados }, { data: duplicados }] = await Promise.all([
+    supabase
+      .from('candidates')
+      .select('id, slug, full_name, blocked_at, blocked_reason')
+      .not('blocked_at', 'is', null)
+      .order('blocked_at', { ascending: false }),
+    supabase.rpc('posibles_duplicados'),
+  ]);
+  const idsDuplicados = Array.from(new Set((duplicados ?? []).flatMap((d) => d.candidatos)));
+  const { data: fichasDuplicadas } = idsDuplicados.length
+    ? await supabase
+        .from('candidates')
+        .select('id, slug, full_name, email, document_number, created_at, blocked_at, profile_id')
+        .in('id', idsDuplicados)
+    : { data: [] };
+  const ficha = new Map((fichasDuplicadas ?? []).map((c) => [c.id, c]));
   const abiertas = reports.filter((r) => r.status === 'abierta' || r.status === 'en_revision');
 
   return (
@@ -92,6 +119,77 @@ export default async function ModeracionPage() {
         </p>
       </div>
 
+      <section className="space-y-3">
+        <h2 className="text-lg font-semibold">Posibles duplicados ({(duplicados ?? []).length})</h2>
+        <p className="text-sm text-muted-foreground">
+          Perfiles que comparten documento, correo, teléfono o nombre. Revisa cuál es el bueno y bloquea el resto.
+        </p>
+        {(duplicados ?? []).length === 0 ? (
+          <p className="rounded-xl border border-border bg-surface p-4 text-sm text-muted-foreground">
+            No se ha encontrado ninguno.
+          </p>
+        ) : (
+          <ul className="space-y-2">
+            {(duplicados ?? []).slice(0, 100).map((d) => (
+              <li key={`${d.motivo}-${d.valor}`} className="rounded-xl border border-border bg-surface p-4">
+                <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                  {MOTIVO_DUPLICADO[d.motivo] ?? d.motivo}: <span className="normal-case">{d.valor}</span>
+                </p>
+                <ul className="mt-2 space-y-1.5">
+                  {d.candidatos.map((id: string) => {
+                    const c = ficha.get(id);
+                    if (!c) return null;
+                    return (
+                      <li key={id} className="flex flex-wrap items-center justify-between gap-2 text-sm">
+                        <div className="min-w-0">
+                          <Link href={`/admin/candidatos/${c.slug}`} className="font-medium text-primary hover:underline">
+                            {c.full_name ?? 'Sin nombre'}
+                          </Link>
+                          <span className="ml-2 text-xs text-muted-foreground">
+                            {[c.document_number, c.email, c.profile_id ? 'con cuenta' : 'importado']
+                              .filter(Boolean)
+                              .join(' · ')}{' '}
+                            · alta {new Date(c.created_at).toLocaleDateString('es-ES')}
+                          </span>
+                        </div>
+                        <BloquearCandidatoButton candidateId={c.id} bloqueado={!!c.blocked_at} compacto />
+                      </li>
+                    );
+                  })}
+                </ul>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
+
+      <section className="space-y-3">
+        <h2 className="text-lg font-semibold">Perfiles bloqueados ({(bloqueados ?? []).length})</h2>
+        {(bloqueados ?? []).length === 0 ? (
+          <p className="rounded-xl border border-border bg-surface p-4 text-sm text-muted-foreground">
+            Ninguno. Se bloquea desde la ficha del candidato o desde los duplicados.
+          </p>
+        ) : (
+          <ul className="divide-y divide-border rounded-xl border border-border bg-surface">
+            {(bloqueados ?? []).map((c) => (
+              <li key={c.id} className="flex flex-wrap items-center justify-between gap-2 px-4 py-2.5 text-sm">
+                <div className="min-w-0">
+                  <Link href={`/admin/candidatos/${c.slug}`} className="font-medium text-primary hover:underline">
+                    {c.full_name ?? 'Sin nombre'}
+                  </Link>
+                  <p className="text-xs text-muted-foreground">
+                    {new Date(c.blocked_at!).toLocaleDateString('es-ES')}
+                    {c.blocked_reason ? ` · ${c.blocked_reason}` : ''}
+                  </p>
+                </div>
+                <BloquearCandidatoButton candidateId={c.id} bloqueado compacto />
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
+
+      <h2 className="text-lg font-semibold">Denuncias</h2>
       {reports.length === 0 ? (
         <p className="rounded-xl border border-border bg-surface p-6 text-sm text-muted-foreground">
           Todavía no ha llegado ninguna denuncia.

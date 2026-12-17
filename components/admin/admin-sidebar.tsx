@@ -21,6 +21,7 @@ import {
   BarChart3,
   Building,
   UserCheck,
+  Activity,
 } from 'lucide-react';
 import { Logo } from '@/components/ui/logo';
 import { cn } from '@/lib/utils';
@@ -50,6 +51,7 @@ const NAV: Array<{ href: string; label: string; icon: typeof Megaphone; exact?: 
   { href: '/admin/procesos', label: 'Mis procesos', icon: Workflow, adminOnly: true },
   { href: '/admin/expedientes', label: 'Expedientes', icon: FolderOpen, adminOnly: true },
   { href: '/admin/empresas', label: 'Empresas cliente', icon: Building, adminOnly: true },
+  { href: '/admin/consultas', label: 'Consultas', icon: Inbox, adminOnly: true },
   // La bandeja de denuncias no estaba en ningún menú: se abría solo escribiendo
   // la dirección. La directriz 1.2 de Apple no se conforma con que exista el
   // botón de denunciar, pide que alguien las atienda, y nadie atiende una
@@ -58,6 +60,7 @@ const NAV: Array<{ href: string; label: string; icon: typeof Megaphone; exact?: 
   { href: '/admin/metricas', label: 'Métricas', icon: BarChart3, adminOnly: true },
   { href: '/admin/busqueda-avanzada', label: 'Búsqueda avanzada', icon: Search, adminOnly: true },
   { href: '/admin/busquedas-guardadas', label: 'Búsquedas guardadas', icon: BookmarkCheck, adminOnly: true },
+  { href: '/admin/actividad', label: 'Actividad', icon: Activity, adminOnly: true },
   { href: '/admin/favoritos', label: 'Favoritos', icon: Heart, adminOnly: true },
   { href: '/admin/comparador', label: 'Comparador', icon: GitCompare, adminOnly: true },
   { href: '/admin/plantillas', label: 'Plantillas', icon: FileText, adminOnly: true },

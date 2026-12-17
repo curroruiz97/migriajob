@@ -107,7 +107,7 @@ export async function enviarConsultaAction(
           push: {
             title: 'Nueva consulta en MigriaJob',
             body: `${quien} — ${resumen}`,
-            link: '/admin/notificaciones',
+            link: `/admin/consultas/${consulta.id}`,
           },
         })
       )

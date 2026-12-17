@@ -31,6 +31,7 @@ import {
   Building,
   UserCheck,
   type LucideIcon,
+  Activity,
 } from 'lucide-react';
 import { signOutAction } from '@/app/(auth)/actions';
 import { Logo } from '@/components/ui/logo';
@@ -65,11 +66,13 @@ const EMPLOYER_MENU: NavItem[] = [
   // supo del rol y llegó a enseñarle Expedientes a cualquier empresa.
   { href: '/admin/expedientes', label: 'Expedientes', icon: FolderOpen, adminOnly: true },
   { href: '/admin/empresas', label: 'Empresas cliente', icon: Building, adminOnly: true },
+  { href: '/admin/consultas', label: 'Consultas', icon: Inbox, adminOnly: true },
   { href: '/admin/incorporaciones', label: 'Mis incorporaciones', icon: UserCheck, companyOnly: true },
   { href: '/admin/moderacion', label: 'Moderación', icon: ShieldAlert, adminOnly: true },
   { href: '/admin/metricas', label: 'Métricas', icon: BarChart3, adminOnly: true },
   { href: '/admin/busqueda-avanzada', label: 'Búsqueda avanzada', icon: Search, adminOnly: true },
   { href: '/admin/busquedas-guardadas', label: 'Búsquedas guardadas', icon: BookmarkCheck, adminOnly: true },
+  { href: '/admin/actividad', label: 'Actividad', icon: Activity, adminOnly: true },
   { href: '/admin/favoritos', label: 'Favoritos', icon: Heart, adminOnly: true },
   { href: '/admin/comparador', label: 'Comparador', icon: GitCompare, adminOnly: true },
   { href: '/admin/plantillas', label: 'Plantillas', icon: FileText, adminOnly: true },
