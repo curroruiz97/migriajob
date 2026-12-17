@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useTransition } from 'react';
+import { useRef, useState, useTransition } from 'react';
 import {
   Wallet,
   Plus,
@@ -10,10 +10,20 @@ import {
   Clock,
   AlertCircle,
   X,
+  Upload,
+  Loader2,
+  Undo2,
 } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { cn } from '@/lib/utils';
-import { createPaymentAction, updatePaymentStatusAction, deletePaymentAction } from '../actions';
+import {
+  createPaymentAction,
+  updatePaymentStatusAction,
+  deletePaymentAction,
+  createReceiptAction,
+  deleteReceiptAction,
+} from '../actions';
+import { ACCEPT_ARCHIVOS, subirArchivoPrivado } from '@/lib/storage/subir-cliente';
 
 const CONCEPT_LABELS: Record<string, string> = {
   tasa_extranjeria: 'Tasa de Extranjería',
@@ -30,6 +40,13 @@ const STATUS_BADGE: Record<string, { variant: 'success' | 'warning' | 'soft' | '
   parcial: { variant: 'warning', icon: AlertCircle },
   pendiente: { variant: 'soft', icon: Clock },
   reembolsado: { variant: 'destructive', icon: AlertCircle },
+};
+
+const STATUS_LABEL: Record<string, string> = {
+  completado: 'Pagado',
+  parcial: 'Parcial',
+  pendiente: 'Pendiente',
+  reembolsado: 'Devuelto',
 };
 
 type Payment = {
@@ -51,9 +68,59 @@ type ReceiptRow = {
   payment_id: string | null;
   file_name: string;
   file_url: string;
+  /** Enlace firmado para abrirlo (los comprobantes viven en un bucket privado). */
+  url?: string | null;
   description: string | null;
   created_at: string;
 };
+
+/**
+ * Adjunta el comprobante de un pago: se sube al bucket privado y queda
+ * enlazado al pago (expediente_receipts.file_url guarda la ruta).
+ */
+function AdjuntarComprobante({ journeyId, paymentId }: { journeyId: string; paymentId: string }) {
+  const input = useRef<HTMLInputElement>(null);
+  const [subiendo, setSubiendo] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  async function subir(archivo: File | undefined) {
+    setError(null);
+    setSubiendo(true);
+    const subido = await subirArchivoPrivado('expedientes', `${journeyId}/pagos/${paymentId}`, archivo);
+    if ('error' in subido) {
+      setError(subido.error);
+    } else {
+      const res = await createReceiptAction({
+        journey_id: journeyId,
+        payment_id: paymentId,
+        file_name: subido.name,
+        file_url: subido.path,
+        file_type: subido.type,
+        file_size: subido.size,
+      });
+      if (res && 'error' in res) setError(res.error ?? 'Algo ha fallado.');
+    }
+    setSubiendo(false);
+    if (input.current) input.current.value = '';
+  }
+
+  return (
+    <>
+      <input ref={input} type="file" accept={ACCEPT_ARCHIVOS} className="hidden" onChange={(e) => subir(e.target.files?.[0])} />
+      <button
+        type="button"
+        onClick={() => input.current?.click()}
+        disabled={subiendo}
+        title="Adjuntar comprobante"
+        className="flex items-center gap-1 rounded px-2 py-0.5 text-[10px] font-medium text-primary border border-primary/30 hover:bg-primary-soft transition-colors disabled:opacity-50"
+      >
+        {subiendo ? <Loader2 className="h-3 w-3 animate-spin" /> : <Upload className="h-3 w-3" />}
+        Comprobante
+      </button>
+      {error && <span className="text-[10px] text-destructive">{error}</span>}
+    </>
+  );
+}
 
 export function PaymentsPanel({
   journeyId,
@@ -112,7 +179,7 @@ export function PaymentsPanel({
       <div className="flex items-center justify-between">
         <h2 className="text-sm font-bold uppercase tracking-wider text-muted-foreground flex items-center gap-1.5">
           <Wallet className="h-4 w-4" />
-          Pagos y depósitos
+          Pagos y devolución de inversión migratoria
         </h2>
         <button
           type="button"
@@ -214,7 +281,7 @@ export function PaymentsPanel({
                       </span>
                       <Badge variant={badge.variant} className="text-[10px]">
                         <BadgeIcon className="mr-1 h-3 w-3" />
-                        {p.status}
+                        {STATUS_LABEL[p.status] ?? p.status}
                       </Badge>
                     </div>
                     {p.description && (
@@ -229,16 +296,33 @@ export function PaymentsPanel({
                     {paymentReceipts.length > 0 && (
                       <div className="mt-1.5 flex flex-wrap gap-1">
                         {paymentReceipts.map((r) => (
-                          <a
+                          <span
                             key={r.id}
-                            href={r.file_url}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="flex items-center gap-1 rounded border border-border bg-surface-muted/30 px-2 py-0.5 text-[10px] text-primary hover:underline"
+                            className="flex items-center gap-1 rounded border border-border bg-surface-muted/30 px-2 py-0.5 text-[10px]"
                           >
-                            <Receipt className="h-3 w-3" />
-                            {r.file_name}
-                          </a>
+                            <Receipt className="h-3 w-3 text-muted-foreground" />
+                            <a
+                              href={r.url ?? r.file_url}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="text-primary hover:underline"
+                            >
+                              {r.file_name}
+                            </a>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                if (!confirm(`¿Quitar el comprobante «${r.file_name}»?`)) return;
+                                startTransition(async () => {
+                                  await deleteReceiptAction(r.id);
+                                });
+                              }}
+                              className="text-muted-foreground hover:text-destructive"
+                              aria-label="Quitar comprobante"
+                            >
+                              <Trash2 className="h-3 w-3" />
+                            </button>
+                          </span>
                         ))}
                       </div>
                     )}
@@ -247,8 +331,21 @@ export function PaymentsPanel({
                     <span className="text-base font-bold text-foreground whitespace-nowrap">
                       {p.amount.toLocaleString('es-ES', { minimumFractionDigits: 2 })} {p.currency}
                     </span>
-                    <div className="flex gap-1">
-                      {p.status !== 'completado' && (
+                    <div className="flex flex-wrap justify-end gap-1">
+                      <AdjuntarComprobante journeyId={journeyId} paymentId={p.id} />
+                      {p.status === 'completado' && (
+                        <button
+                          type="button"
+                          onClick={() => markAs(p.id, 'reembolsado')}
+                          disabled={isPending}
+                          title="Registrar la devolución de este importe al candidato"
+                          className="flex items-center gap-1 rounded px-2 py-0.5 text-[10px] font-medium text-muted-foreground border border-border hover:bg-muted transition-colors disabled:opacity-50"
+                        >
+                          <Undo2 className="h-3 w-3" />
+                          Devuelto
+                        </button>
+                      )}
+                      {p.status !== 'completado' && p.status !== 'reembolsado' && (
                         <button
                           type="button"
                           onClick={() => markAs(p.id, 'completado')}

@@ -2,6 +2,7 @@ import Link from 'next/link';
 import {
   CheckCircle2,
   Circle,
+  FileCheck,
   ListChecks,
   Trophy,
   FileText,
@@ -33,6 +34,7 @@ export const metadata = { title: 'Mi proceso' };
 const STAGE_ICONS: Record<string, React.ComponentType<{ className?: string }>> = {
   Trophy, FileText, Send, ClipboardCheck, Search,
   Handshake, Clock, CheckCircle, Building, Plane, PartyPopper,
+  FileCheck, ListChecks,
 };
 
 interface JourneyRow {
@@ -153,7 +155,7 @@ export default async function MiProcesoPage() {
             </section>
           )}
 
-          {/* Timeline de 11 etapas */}
+          {/* Timeline de las etapas */}
           <section className="rounded-2xl border border-border bg-surface p-5">
             <h2 className="mb-5 text-sm font-semibold text-foreground">Etapas del proceso</h2>
             <Timeline currentStage={journey.current_stage} stageMessage={journey.stage_message} stageHistory={stageHistory} />

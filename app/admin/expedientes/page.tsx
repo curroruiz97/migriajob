@@ -37,7 +37,7 @@ type JourneyWithCandidate = {
 export default async function ExpedientesPage({
   searchParams,
 }: {
-  searchParams: Promise<{ stage?: string; q?: string }>;
+  searchParams: Promise<{ stage?: string; q?: string; empresa?: string }>;
 }) {
   const params = await searchParams;
   const supabase = await createClient();
@@ -65,9 +65,18 @@ export default async function ExpedientesPage({
   const { data: journeys } = await query;
   const items = (journeys ?? []) as unknown as JourneyWithCandidate[];
 
+  // Empresas presentes en los expedientes, para filtrar por cliente.
+  const empresas = Array.from(
+    new Set(items.map((j) => j.employer_company?.trim()).filter((e): e is string => !!e))
+  ).sort((a, b) => a.localeCompare(b, 'es'));
+
+  const porEmpresa = params.empresa
+    ? items.filter((j) => j.employer_company?.trim() === params.empresa)
+    : items;
+
   // Filtrar por búsqueda de texto si aplica
   const filtered = params.q
-    ? items.filter((j) => {
+    ? porEmpresa.filter((j) => {
         const q = params.q!.toLowerCase();
         return (
           j.candidates?.full_name?.toLowerCase().includes(q) ||
@@ -76,7 +85,7 @@ export default async function ExpedientesPage({
           j.employer_company?.toLowerCase().includes(q)
         );
       })
-    : items;
+    : porEmpresa;
 
   // Contadores por etapa
   const stageCounts = new Map<string, number>();
@@ -138,6 +147,19 @@ export default async function ExpedientesPage({
           className="flex-1 rounded-lg border border-border bg-surface px-3 py-2 text-sm placeholder:text-muted-foreground focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"
         />
         {params.stage && <input type="hidden" name="stage" value={params.stage} />}
+        <select
+          name="empresa"
+          defaultValue={params.empresa ?? ''}
+          aria-label="Filtrar por empresa"
+          className="max-w-[14rem] rounded-lg border border-border bg-surface px-3 py-2 text-sm"
+        >
+          <option value="">Todas las empresas</option>
+          {empresas.map((e) => (
+            <option key={e} value={e}>
+              {e}
+            </option>
+          ))}
+        </select>
         <button
           type="submit"
           className="rounded-lg bg-primary px-4 py-2 text-sm font-medium text-primary-foreground hover:bg-primary/90"

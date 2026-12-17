@@ -20,7 +20,7 @@ import { cn } from '@/lib/utils';
 
 export const metadata = { title: 'Solicitudes' };
 
-type StatusKey = 'submitted' | 'reviewing' | 'shortlisted' | 'interview' | 'rejected' | 'hired';
+type StatusKey = 'submitted' | 'reviewing' | 'shortlisted' | 'interview' | 'rejected' | 'hired' | 'withdrawn';
 
 const STATUS: Record<StatusKey, { label: string; tone: string; icon: LucideIcon }> = {
   submitted: { label: 'Enviada', tone: 'bg-muted text-muted-foreground', icon: Send },
@@ -29,6 +29,8 @@ const STATUS: Record<StatusKey, { label: string; tone: string; icon: LucideIcon 
   interview: { label: 'Entrevista', tone: 'bg-warning-soft text-warning', icon: CalendarCheck },
   rejected: { label: 'Descartada', tone: 'bg-destructive-soft text-destructive', icon: XCircle },
   hired: { label: 'Contratado', tone: 'bg-success-soft text-success', icon: CheckCircle2 },
+  // Retirada porque el candidato ya tiene un proceso migratorio en curso.
+  withdrawn: { label: 'Cerrada: ya tienes un proceso en curso', tone: 'bg-muted text-muted-foreground', icon: CheckCircle2 },
 };
 
 const ACTIVE_STATUSES: StatusKey[] = ['submitted', 'reviewing', 'shortlisted', 'interview'];

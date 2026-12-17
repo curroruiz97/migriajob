@@ -12,7 +12,7 @@ export const dynamic = 'force-dynamic';
  *
  * La pregunta que contesta la pantalla, por orden: cuántos procesos acaban
  * bien, en qué paso se sale la gente y por qué. El embudo es lo primero
- * porque es lo que se pidió: de las once etapas, dónde se pierde a la gente.
+ * porque es lo que se pidió: de las trece etapas, dónde se pierde a la gente.
  *
  * /admin lo comparten empresas y equipo, así que el filtro por rol se hace
  * aquí y no basta con el middleware.

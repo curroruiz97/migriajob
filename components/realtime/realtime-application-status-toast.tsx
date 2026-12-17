@@ -20,6 +20,7 @@ const STATUS_LABEL: Record<string, string> = {
   interview: 'Entrevista',
   rejected: 'Descartada',
   hired: 'Contratada',
+  withdrawn: 'Cerrada',
 };
 
 export function RealtimeApplicationStatusToast({ candidateId }: { candidateId: string }) {

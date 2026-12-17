@@ -16,6 +16,9 @@ export type Database = {
     Tables: {
       applications: {
         Row: {
+          previous_status: Database["public"]["Enums"]["application_status"] | null
+          withdrawn_at: string | null
+          proposed_by: string | null
           candidate_id: string
           cover_letter: string | null
           created_at: string
@@ -27,6 +30,9 @@ export type Database = {
           status: Database["public"]["Enums"]["application_status"]
         }
         Insert: {
+          previous_status?: Database["public"]["Enums"]["application_status"] | null
+          withdrawn_at?: string | null
+          proposed_by?: string | null
           candidate_id: string
           cover_letter?: string | null
           created_at?: string
@@ -38,6 +44,9 @@ export type Database = {
           status?: Database["public"]["Enums"]["application_status"]
         }
         Update: {
+          previous_status?: Database["public"]["Enums"]["application_status"] | null
+          withdrawn_at?: string | null
+          proposed_by?: string | null
           candidate_id?: string
           cover_letter?: string | null
           created_at?: string
@@ -106,6 +115,7 @@ export type Database = {
       }
       candidate_journey: {
         Row: {
+          company_id: string | null
           candidate_id: string
           close_note: string | null
           close_reason:
@@ -145,6 +155,7 @@ export type Database = {
           updated_at: string
         }
         Insert: {
+          company_id?: string | null
           candidate_id: string
           close_note?: string | null
           close_reason?:
@@ -184,6 +195,7 @@ export type Database = {
           updated_at?: string
         }
         Update: {
+          company_id?: string | null
           candidate_id?: string
           close_note?: string | null
           close_reason?:
@@ -431,6 +443,9 @@ export type Database = {
       }
       candidates: {
         Row: {
+          blocked_at: string | null
+          blocked_reason: string | null
+          blocked_by: string | null
           availability: Database["public"]["Enums"]["availability_status"]
           available_from: string | null
           avatar_url: string | null
@@ -490,6 +505,9 @@ export type Database = {
           years_in_spain: number | null
         }
         Insert: {
+          blocked_at?: string | null
+          blocked_reason?: string | null
+          blocked_by?: string | null
           availability?: Database["public"]["Enums"]["availability_status"]
           available_from?: string | null
           avatar_url?: string | null
@@ -549,6 +567,9 @@ export type Database = {
           years_in_spain?: number | null
         }
         Update: {
+          blocked_at?: string | null
+          blocked_reason?: string | null
+          blocked_by?: string | null
           availability?: Database["public"]["Enums"]["availability_status"]
           available_from?: string | null
           avatar_url?: string | null
@@ -753,6 +774,9 @@ export type Database = {
       }
       contact_requests: {
         Row: {
+          is_spam: boolean
+          market: string | null
+          notes: string | null
           company: string | null
           created_at: string
           email: string
@@ -768,6 +792,9 @@ export type Database = {
           source_path: string | null
         }
         Insert: {
+          is_spam?: boolean
+          market?: string | null
+          notes?: string | null
           company?: string | null
           created_at?: string
           email: string
@@ -783,6 +810,9 @@ export type Database = {
           source_path?: string | null
         }
         Update: {
+          is_spam?: boolean
+          market?: string | null
+          notes?: string | null
           company?: string | null
           created_at?: string
           email?: string
@@ -1115,6 +1145,282 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      activity_log: {
+        Row: {
+          action: string
+          actor_id: string | null
+          created_at: string
+          entity: string
+          entity_id: string | null
+          id: string
+          meta: Json
+        }
+        Insert: {
+          action: string
+          actor_id?: string | null
+          created_at?: string
+          entity: string
+          entity_id?: string | null
+          id?: string
+          meta?: Json
+        }
+        Update: {
+          action?: string
+          actor_id?: string | null
+          created_at?: string
+          entity?: string
+          entity_id?: string | null
+          id?: string
+          meta?: Json
+        }
+        Relationships: []
+      }
+      company_documents: {
+        Row: {
+          company_id: string
+          created_at: string
+          doc_type: string
+          file_name: string
+          file_path: string
+          file_size: number | null
+          file_type: string | null
+          id: string
+          service_id: string | null
+          title: string
+          uploaded_by: string | null
+        }
+        Insert: {
+          company_id: string
+          created_at?: string
+          doc_type?: string
+          file_name: string
+          file_path: string
+          file_size?: number | null
+          file_type?: string | null
+          id?: string
+          service_id?: string | null
+          title: string
+          uploaded_by?: string | null
+        }
+        Update: {
+          company_id?: string
+          created_at?: string
+          doc_type?: string
+          file_name?: string
+          file_path?: string
+          file_size?: number | null
+          file_type?: string | null
+          id?: string
+          service_id?: string | null
+          title?: string
+          uploaded_by?: string | null
+        }
+        Relationships: []
+      }
+      company_invoices: {
+        Row: {
+          amount: number
+          company_id: string
+          concept: string
+          created_at: string
+          created_by: string | null
+          currency: string
+          due_date: string | null
+          file_name: string | null
+          file_path: string | null
+          id: string
+          issue_date: string
+          number: string | null
+          paid_at: string | null
+          service_id: string | null
+          status: string
+        }
+        Insert: {
+          amount: number
+          company_id: string
+          concept: string
+          created_at?: string
+          created_by?: string | null
+          currency?: string
+          due_date?: string | null
+          file_name?: string | null
+          file_path?: string | null
+          id?: string
+          issue_date?: string
+          number?: string | null
+          paid_at?: string | null
+          service_id?: string | null
+          status?: string
+        }
+        Update: {
+          amount?: number
+          company_id?: string
+          concept?: string
+          created_at?: string
+          created_by?: string | null
+          currency?: string
+          due_date?: string | null
+          file_name?: string | null
+          file_path?: string | null
+          id?: string
+          issue_date?: string
+          number?: string | null
+          paid_at?: string | null
+          service_id?: string | null
+          status?: string
+        }
+        Relationships: []
+      }
+      company_services: {
+        Row: {
+          amount: number
+          company_id: string
+          concept: string
+          created_at: string
+          created_by: string | null
+          currency: string
+          description: string | null
+          id: string
+          progress_pct: number
+          started_at: string | null
+          status: string
+          updated_at: string
+        }
+        Insert: {
+          amount?: number
+          company_id: string
+          concept: string
+          created_at?: string
+          created_by?: string | null
+          currency?: string
+          description?: string | null
+          id?: string
+          progress_pct?: number
+          started_at?: string | null
+          status?: string
+          updated_at?: string
+        }
+        Update: {
+          amount?: number
+          company_id?: string
+          concept?: string
+          created_at?: string
+          created_by?: string | null
+          currency?: string
+          description?: string | null
+          id?: string
+          progress_pct?: number
+          started_at?: string | null
+          status?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      expediente_documents: {
+        Row: {
+          created_at: string
+          doc_type: string
+          file_name: string
+          file_path: string
+          file_size: number | null
+          file_type: string | null
+          id: string
+          journey_id: string
+          notes: string | null
+          uploaded_by: string | null
+        }
+        Insert: {
+          created_at?: string
+          doc_type: string
+          file_name: string
+          file_path: string
+          file_size?: number | null
+          file_type?: string | null
+          id?: string
+          journey_id: string
+          notes?: string | null
+          uploaded_by?: string | null
+        }
+        Update: {
+          created_at?: string
+          doc_type?: string
+          file_name?: string
+          file_path?: string
+          file_size?: number | null
+          file_type?: string | null
+          id?: string
+          journey_id?: string
+          notes?: string | null
+          uploaded_by?: string | null
+        }
+        Relationships: []
+      }
+      process_evaluations: {
+        Row: {
+          created_at: string
+          created_by: string | null
+          file_name: string | null
+          file_path: string | null
+          id: string
+          notes: string | null
+          process_id: string
+          score: number | null
+          title: string
+        }
+        Insert: {
+          created_at?: string
+          created_by?: string | null
+          file_name?: string | null
+          file_path?: string | null
+          id?: string
+          notes?: string | null
+          process_id: string
+          score?: number | null
+          title: string
+        }
+        Update: {
+          created_at?: string
+          created_by?: string | null
+          file_name?: string | null
+          file_path?: string | null
+          id?: string
+          notes?: string | null
+          process_id?: string
+          score?: number | null
+          title?: string
+        }
+        Relationships: []
+      }
+      process_stage_defs: {
+        Row: {
+          base_stage: Database["public"]["Enums"]["process_stage"]
+          color: string
+          company_id: string | null
+          created_at: string
+          id: string
+          name: string
+          position: number
+        }
+        Insert: {
+          base_stage?: Database["public"]["Enums"]["process_stage"]
+          color?: string
+          company_id?: string | null
+          created_at?: string
+          id?: string
+          name: string
+          position?: number
+        }
+        Update: {
+          base_stage?: Database["public"]["Enums"]["process_stage"]
+          color?: string
+          company_id?: string | null
+          created_at?: string
+          id?: string
+          name?: string
+          position?: number
+        }
+        Relationships: []
       }
       favorites: {
         Row: {
@@ -1663,6 +1969,7 @@ export type Database = {
       }
       selection_processes: {
         Row: {
+          stage_def_id: string | null
           candidate_id: string
           company_id: string | null
           created_at: string
@@ -1674,6 +1981,7 @@ export type Database = {
           updated_at: string
         }
         Insert: {
+          stage_def_id?: string | null
           candidate_id: string
           company_id?: string | null
           created_at?: string
@@ -1685,6 +1993,7 @@ export type Database = {
           updated_at?: string
         }
         Update: {
+          stage_def_id?: string | null
           candidate_id?: string
           company_id?: string | null
           created_at?: string
@@ -1740,6 +2049,10 @@ export type Database = {
         Returns: number
       }
       is_blocked_between: { Args: { a: string; b: string }; Returns: boolean }
+      posibles_duplicados: {
+        Args: never
+        Returns: { motivo: string; valor: string; candidatos: string[] }[]
+      }
       profile_completeness: {
         Args: { p_candidate_id: string }
         Returns: number
@@ -1755,6 +2068,7 @@ export type Database = {
         | "shortlisted"
         | "rejected"
         | "hired"
+        | "withdrawn"
       availability_status: "open" | "passive" | "closed"
       experience_level: "entry" | "junior" | "mid" | "senior" | "lead"
       homologation_status:
@@ -1786,10 +2100,12 @@ export type Database = {
         | "seleccionado"
         | "inicio_proceso"
         | "expediente_presentado"
+        | "notificado"
         | "revision_administrativa"
         | "evaluacion_expediente"
         | "coordinacion_incorporacion"
         | "esperando_resolucion"
+        | "detalles_migratorios_finales"
         | "resolucion_favorable"
         | "gestion_consular"
         | "preparando_viaje"
@@ -1986,6 +2302,7 @@ export const Constants = {
         "shortlisted",
         "rejected",
         "hired",
+        "withdrawn",
       ],
       availability_status: ["open", "passive", "closed"],
       experience_level: ["entry", "junior", "mid", "senior", "lead"],
@@ -2021,10 +2338,12 @@ export const Constants = {
         "seleccionado",
         "inicio_proceso",
         "expediente_presentado",
+        "notificado",
         "revision_administrativa",
         "evaluacion_expediente",
         "coordinacion_incorporacion",
         "esperando_resolucion",
+        "detalles_migratorios_finales",
         "resolucion_favorable",
         "gestion_consular",
         "preparando_viaje",

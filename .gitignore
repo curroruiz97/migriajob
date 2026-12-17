@@ -50,3 +50,6 @@ next-env.d.ts
 *.apk
 *.aab
 apk-build.log
+
+# CLI de Supabase
+supabase/.temp/

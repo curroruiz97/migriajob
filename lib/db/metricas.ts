@@ -11,7 +11,7 @@ export { MOTIVOS_DE_CIERRE };
  * Métricas del proceso migratorio.
  *
  * LA PREGUNTA QUE RESPONDE ESTO: en qué paso se sale la gente. Un expediente
- * pasa por once etapas y lo que importa no es cuántos hay en cada una, sino
+ * pasa por trece etapas y lo que importa no es cuántos hay en cada una, sino
  * cuántos llegaron a cada una y cuántos se quedaron por el camino.
  *
  * CÓMO SE CALCULA, Y POR QUÉ ASÍ. El embudo no se deduce del histórico de

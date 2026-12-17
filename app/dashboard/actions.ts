@@ -165,11 +165,23 @@ export async function applyToJobAction(jobId: string) {
       .maybeSingle();
 
     if (!existing) {
-      await supabase.from('applications').insert({
+      // La base de datos rechaza la inscripción si el perfil está bloqueado o
+      // si el candidato ya tiene un proceso migratorio en curso (0024).
+      const { error } = await supabase.from('applications').insert({
         candidate_id: candidate.id,
         job_id: jobId,
         status: 'submitted',
       });
+      if (error?.message.includes('candidato_con_conformidad')) {
+        return {
+          error:
+            'Ya tienes un proceso de incorporación en curso con nosotros, así que no puedes inscribirte en más ofertas. Si tienes dudas, escríbenos por Mensajes.' as string,
+        };
+      }
+      if (error?.message.includes('perfil_bloqueado')) {
+        return { error: 'Tu perfil no puede inscribirse en ofertas. Escríbenos si crees que es un error.' as string };
+      }
+      if (error) return { error: 'No hemos podido enviar tu solicitud. Inténtalo de nuevo.' as string };
     }
 
     revalidatePath('/dashboard/solicitudes');
