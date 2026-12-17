@@ -433,6 +433,38 @@ drop trigger if exists process_stage_notify on public.selection_processes;
 create trigger process_stage_notify after update on public.selection_processes
 for each row execute function public.tg_process_stage_notify();
 
+-- La empresa del proceso sale de su oferta (hasta ahora nadie la rellenaba)
+-- y las dos columnas de etapa van siempre a la par: el código antiguo mueve
+-- `stage` y el tablero nuevo mueve `stage_def_id`.
+create or replace function public.tg_process_coherencia()
+returns trigger language plpgsql set search_path = public as $$
+begin
+  if new.company_id is null and new.job_id is not null then
+    select company_id into new.company_id from jobs where id = new.job_id;
+  end if;
+  if tg_op = 'INSERT' or new.stage_def_id is distinct from old.stage_def_id then
+    if new.stage_def_id is not null then
+      select base_stage into new.stage from process_stage_defs where id = new.stage_def_id;
+    end if;
+  end if;
+  if new.stage_def_id is null
+     or (tg_op = 'UPDATE' and new.stage is distinct from old.stage and new.stage_def_id is not distinct from old.stage_def_id) then
+    select id into new.stage_def_id from process_stage_defs
+     where company_id is null and base_stage = new.stage
+     order by position limit 1;
+  end if;
+  return new;
+end$$;
+
+drop trigger if exists process_coherencia on public.selection_processes;
+create trigger process_coherencia before insert or update on public.selection_processes
+for each row execute function public.tg_process_coherencia();
+
+update public.selection_processes sp
+   set company_id = j.company_id
+  from public.jobs j
+ where sp.company_id is null and sp.job_id = j.id;
+
 -- ------------------------------------------------------------
 -- 9. Registro de actividad
 -- ------------------------------------------------------------

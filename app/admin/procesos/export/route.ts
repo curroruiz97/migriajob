@@ -25,14 +25,19 @@ export async function GET() {
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) return NextResponse.json({ error: 'No autenticado' }, { status: 401 });
 
-  const { data } = await supabase
+  const { data: perfil } = await supabase.from('profiles').select('role').eq('id', user.id).maybeSingle();
+  const esEquipo = perfil?.role === 'admin';
+
+  // El equipo exporta todos los procesos, como los ve en el tablero.
+  let consulta = supabase
     .from('selection_processes')
     .select(`
       stage, notes, created_at, updated_at,
       candidate:candidates(headline, current_role, location_city, location_country, country_of_origin, slug)
     `)
-    .eq('employer_id', user.id)
     .order('updated_at', { ascending: false });
+  if (!esEquipo) consulta = consulta.eq('employer_id', user.id);
+  const { data } = await consulta;
 
   const headers = [
     'Etapa',
