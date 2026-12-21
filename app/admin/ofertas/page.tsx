@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { Megaphone, Plus, MapPin, Users, Pencil } from 'lucide-react';
 import { createClient } from '@/lib/supabase/server';
+import { esDelEquipo } from '@/lib/auth/solo-equipo';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { EmptyState } from '@/components/ui/empty-state';
@@ -23,6 +24,7 @@ interface JobRow {
   location: string | null;
   status: string;
   applications_count: number | null;
+  company_name?: string | null;
 }
 
 export default async function MisOfertasPage() {
@@ -36,16 +38,21 @@ export default async function MisOfertasPage() {
     .eq('owner_id', user!.id)
     .maybeSingle();
 
+  // El equipo de Talnet no tiene empresa propia: ve y gestiona las ofertas de
+  // todos sus clientes (editar y retirar ya se lo permiten las acciones).
+  const esEquipo = await esDelEquipo();
+
   let jobs: JobRow[] = [];
-  if (company) {
+  if (company || esEquipo) {
     // Contamos las solicitudes en vivo con un embed de Supabase
     // (la columna applications_count no se mantiene sincronizada por trigger
     // así que llevaba siempre 0).
-    const { data } = await supabase
+    let consulta = supabase
       .from('jobs')
-      .select('id, title, location, status, applications:applications(count)')
-      .eq('company_id', company.id)
+      .select('id, title, location, status, applications:applications(count), company:companies(name)')
       .order('created_at', { ascending: false });
+    if (!esEquipo && company) consulta = consulta.eq('company_id', company.id);
+    const { data } = await consulta;
 
     jobs = (data ?? []).map((j) => {
       const row = j as unknown as {
@@ -54,6 +61,7 @@ export default async function MisOfertasPage() {
         location: string | null;
         status: string;
         applications?: Array<{ count: number }> | null;
+        company?: { name: string } | null;
       };
       const count =
         Array.isArray(row.applications) && row.applications[0]
@@ -65,6 +73,7 @@ export default async function MisOfertasPage() {
         location: row.location ?? null,
         status: row.status,
         applications_count: count,
+        company_name: row.company?.name ?? null,
       };
     });
   }
@@ -74,20 +83,25 @@ export default async function MisOfertasPage() {
       <div className="flex items-end justify-between gap-4">
         <div>
           <h1 className="font-display text-3xl leading-tight tracking-tight text-foreground">
-            Mis ofertas
+            {esEquipo ? 'Ofertas' : 'Mis ofertas'}
           </h1>
           <p className="mt-1 text-sm text-muted-foreground">
-            Crea y gestiona las ofertas de tu empresa.
+            {esEquipo
+              ? 'Las ofertas de todas las empresas cliente.'
+              : 'Crea y gestiona las ofertas de tu empresa.'}
           </p>
         </div>
-        <Button asChild className="rounded-xl">
-          <Link href="/admin/ofertas/nueva">
-            <Plus className="mr-1.5 h-4 w-4" /> Crear oferta
-          </Link>
-        </Button>
+        {/* Crear exige empresa propia, y el equipo no la tiene. */}
+        {!esEquipo && (
+          <Button asChild className="rounded-xl">
+            <Link href="/admin/ofertas/nueva">
+              <Plus className="mr-1.5 h-4 w-4" /> Crear oferta
+            </Link>
+          </Button>
+        )}
       </div>
 
-      {!company ? (
+      {!company && !esEquipo ? (
         <EmptyState
           icon={Megaphone}
           title="Completa el perfil de tu empresa"
@@ -97,6 +111,13 @@ export default async function MisOfertasPage() {
               <Link href="/admin/perfil-empresa">Ir al perfil de empresa</Link>
             </Button>
           }
+          className="mt-6"
+        />
+      ) : jobs.length === 0 && esEquipo ? (
+        <EmptyState
+          icon={Megaphone}
+          title="Todavía no hay ofertas"
+          description="Aquí saldrán las ofertas que publiquen las empresas cliente."
           className="mt-6"
         />
       ) : jobs.length === 0 ? (
@@ -123,6 +144,9 @@ export default async function MisOfertasPage() {
                       {j.title}
                     </h2>
                     <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
+                      {esEquipo && j.company_name && (
+                        <span className="font-medium text-foreground">{j.company_name}</span>
+                      )}
                       {j.location && (
                         <span className="inline-flex items-center gap-1">
                           <MapPin className="h-3 w-3" /> {j.location}

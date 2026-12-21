@@ -58,6 +58,12 @@ const EMPLOYER_PRIMARY: NavItem[] = [
   { href: '/admin/perfil-empresa', label: 'Empresa', icon: Building2 },
 ];
 
+// El equipo no tiene ficha de empresa propia: en su cuarta pestaña, Expedientes.
+const TEAM_PRIMARY: NavItem[] = [
+  ...EMPLOYER_PRIMARY.filter((item) => item.href !== '/admin/perfil-empresa'),
+  { href: '/admin/expedientes', label: 'Expedientes', icon: FolderOpen },
+];
+
 const EMPLOYER_MENU: NavItem[] = [
   { href: '/admin/candidatos', label: 'Buscar candidatos', icon: Users, adminOnly: true },
   { href: '/admin/procesos', label: 'Mis procesos', icon: Workflow, adminOnly: true },
@@ -115,12 +121,15 @@ export function MobileBottomNav({
   const [menuOpen, setMenuOpen] = useState(false);
   const esAppDeIPhone = useIsIOSApp();
 
-  const primary = variant === 'employer' ? EMPLOYER_PRIMARY : CANDIDATE_PRIMARY;
+  const primary =
+    variant === 'employer' ? (isAdmin ? TEAM_PRIMARY : EMPLOYER_PRIMARY) : CANDIDATE_PRIMARY;
   // Facturación fuera del menú en la app de iPhone: esa pantalla habla de
   // planes y método de pago, y para Apple es una vía de compra ajena a la
   // suya (3.1.1). En la web y en Android sigue estando.
   const menuBase = (variant === 'employer' ? EMPLOYER_MENU : CANDIDATE_MENU).filter(
-    (item) => (item.adminOnly ? isAdmin : item.companyOnly ? !isAdmin : true)
+    (item) =>
+      (item.adminOnly ? isAdmin : item.companyOnly ? !isAdmin : true) &&
+      !primary.some((p) => p.href === item.href)
   );
   const menu = esAppDeIPhone
     ? menuBase.filter((item) => item.href !== '/admin/facturacion')
