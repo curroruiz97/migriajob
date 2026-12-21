@@ -131,8 +131,8 @@ export function ProfileCard({ profile, view = 'grid', highlighted, hrefPrefix = 
             <AvatarFallback className="bg-primary-soft text-primary">{initials}</AvatarFallback>
           </Avatar>
           {profile.country_of_origin && (
-            <span className="absolute -bottom-1 -right-1 text-base">
-              <CountryFlag code={profile.country_of_origin} size="md" />
+            <span className="absolute -bottom-1 -right-1 z-10 flex rounded-[3px] bg-background p-[2px] leading-none">
+              <CountryFlag code={profile.country_of_origin} size="sm" />
             </span>
           )}
         </div>
