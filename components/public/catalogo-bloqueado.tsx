@@ -2,7 +2,7 @@ import Link from 'next/link';
 import { ArrowRight, Lock, ShieldCheck, Users } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { CountryFlag, countryName } from '@/components/ui/country-flag';
+import { CountryFlag, countryName, paisDeOrigen } from '@/components/ui/country-flag';
 
 /**
  * El catálogo, visto desde fuera.
@@ -59,7 +59,7 @@ const DISPONIBILIDAD: Record<string, string> = {
 export function PerfilTeaser({ perfil }: { perfil: PerfilAnonimo }) {
   const puesto = perfil.headline ?? perfil.current_role ?? 'Perfil profesional';
   const donde = [perfil.location_city, perfil.location_country].filter(Boolean).join(', ');
-  const origen = perfil.country_of_origin;
+  const origen = paisDeOrigen(perfil.country_of_origin, perfil.location_country);
 
   return (
     <div className="flex h-full flex-col rounded-xl border border-border bg-surface p-5">

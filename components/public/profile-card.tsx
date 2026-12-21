@@ -5,7 +5,7 @@ import { Badge } from '@/components/ui/badge';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Skeleton } from '@/components/ui/skeleton';
 import { CompareToggle } from '@/components/admin/compare-toggle';
-import { CountryFlag, countryName } from '@/components/ui/country-flag';
+import { CountryFlag, countryName, paisDeOrigen } from '@/components/ui/country-flag';
 import { VerifiedBadge } from '@/components/ui/verified-badge';
 import { WorkPermitBadge, NieBadge } from '@/components/ui/documentation-badges';
 import { cn } from '@/lib/utils';
@@ -47,6 +47,7 @@ export function ProfileCard({ profile, view = 'grid', highlighted, hrefPrefix = 
   const initials = getInitials(profile);
   const location = [profile.location_city, profile.location_country].filter(Boolean).join(', ');
   const href = profile.slug ? `${hrefPrefix}/${profile.slug}` : '#';
+  const origen = paisDeOrigen(profile.country_of_origin, profile.location_country);
 
   if (view === 'list') {
     return (
@@ -83,10 +84,10 @@ export function ProfileCard({ profile, view = 'grid', highlighted, hrefPrefix = 
 
         {/* Fila 2: info compacta */}
         <div className="mt-1.5 flex flex-wrap items-center gap-x-2.5 gap-y-0.5 text-[11px] text-muted-foreground">
-          {profile.country_of_origin && (
+          {origen && (
             <span className="flex items-center gap-0.5">
-              <CountryFlag code={profile.country_of_origin} size="sm" />
-              {countryName(profile.country_of_origin)}
+              <CountryFlag code={origen} size="sm" />
+              {countryName(origen)}
             </span>
           )}
           {location && (
@@ -130,9 +131,9 @@ export function ProfileCard({ profile, view = 'grid', highlighted, hrefPrefix = 
             {profile.avatar_url && <AvatarImage src={profile.avatar_url} alt="" />}
             <AvatarFallback className="bg-primary-soft text-primary">{initials}</AvatarFallback>
           </Avatar>
-          {profile.country_of_origin && (
+          {origen && (
             <span className="absolute -bottom-1 -right-1 z-10 flex rounded-[3px] bg-background p-[2px] leading-none">
-              <CountryFlag code={profile.country_of_origin} size="sm" />
+              <CountryFlag code={origen} size="sm" />
             </span>
           )}
         </div>

@@ -12,7 +12,7 @@ import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Separator } from '@/components/ui/separator';
-import { CountryFlag, countryName } from '@/components/ui/country-flag';
+import { CountryFlag, countryName, paisDeOrigen } from '@/components/ui/country-flag';
 import { VerifiedBadge } from '@/components/ui/verified-badge';
 import { WorkPermitBadge, HomologationBadge, NieBadge } from '@/components/ui/documentation-badges';
 import { LanguageChip } from '@/components/ui/language-chip';
@@ -175,6 +175,7 @@ export default async function ProfileDetailPage({
   const skills = profile.skills ?? [];
   const initials = (profile.headline ?? 'M').split(' ').map((s) => s[0]).slice(0, 2).join('').toUpperCase();
   const location = [profile.location_city, profile.location_country].filter(Boolean).join(', ');
+  const origenPais = paisDeOrigen(profile.country_of_origin, profile.location_country);
   const baseUrl = process.env.NEXT_PUBLIC_APP_URL ?? 'https://migria.example';
 
   return (
@@ -192,9 +193,9 @@ export default async function ProfileDetailPage({
                   {initials}
                 </AvatarFallback>
               </Avatar>
-              {profile.country_of_origin && (
+              {origenPais && (
                 <span className="absolute -bottom-2 -right-2 z-10 flex h-9 w-9 items-center justify-center rounded-full bg-surface ring-2 ring-background text-2xl">
-                  <CountryFlag code={profile.country_of_origin} size="lg" />
+                  <CountryFlag code={origenPais} size="lg" />
                 </span>
               )}
             </div>
@@ -212,10 +213,10 @@ export default async function ProfileDetailPage({
               )}
 
               <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2 text-sm text-muted-foreground">
-                {profile.country_of_origin && (
+                {origenPais && (
                   <span className="flex items-center gap-1.5">
-                    <CountryFlag code={profile.country_of_origin} size="sm" />
-                    De {countryName(profile.country_of_origin)}
+                    <CountryFlag code={origenPais} size="sm" />
+                    De {countryName(origenPais)}
                   </span>
                 )}
                 {location && (
