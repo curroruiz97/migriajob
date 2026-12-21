@@ -193,7 +193,7 @@ export default async function ProfileDetailPage({
                 </AvatarFallback>
               </Avatar>
               {profile.country_of_origin && (
-                <span className="absolute -bottom-2 -right-2 flex h-9 w-9 items-center justify-center rounded-full bg-surface ring-2 ring-background text-2xl">
+                <span className="absolute -bottom-2 -right-2 z-10 flex h-9 w-9 items-center justify-center rounded-full bg-surface ring-2 ring-background text-2xl">
                   <CountryFlag code={profile.country_of_origin} size="lg" />
                 </span>
               )}

@@ -1,4 +1,16 @@
+import {
+  AR, BO, BR, CL, CO, CR, CU, DO, EC, SV, GT, HN, MX, NI, PA, PY, PE, PR, UY, VE, ES,
+  GB, FR, DE, IT, PT, CN, JP, SA, RU,
+} from 'country-flag-icons/react/3x2';
 import { cn } from '@/lib/utils';
+
+// Banderas en SVG y no en emoji: Windows no dibuja emojis de bandera y en su
+// lugar escribía las dos letras («PE»), que encima se montaban sobre la foto.
+const FLAGS: Record<string, typeof PE> = {
+  AR, BO, BR, CL, CO, CR, CU, DO, EC, SV, GT, HN, MX, NI, PA, PY, PE, PR, UY, VE, ES,
+  // Las de los idiomas (language-chip): inglés, francés, alemán…
+  GB, FR, DE, IT, PT, CN, JP, SA, RU,
+};
 
 const COUNTRY_NAMES: Record<string, string> = {
   AR: 'Argentina', BO: 'Bolivia', BR: 'Brasil', CL: 'Chile', CO: 'Colombia',
@@ -72,20 +84,27 @@ export function CountryFlag({
   const cc = resolveCode(code);
   if (!cc) return null;
 
-  const flag = String.fromCodePoint(
-    ...cc.split('').map((c) => 0x1f1e6 - 65 + c.charCodeAt(0))
-  );
+  const Flag = FLAGS[cc];
 
+  // Alto de la bandera (3:2) parecido al del emoji de antes en cada tamaño.
   const sizeClass = {
-    xs: 'text-xs',
-    sm: 'text-sm',
-    md: 'text-base',
-    lg: 'text-2xl',
+    xs: 'h-2.5',
+    sm: 'h-3',
+    md: 'h-3.5',
+    lg: 'h-5',
   }[size];
 
   return (
     <span className={cn('inline-flex items-center gap-1.5', className)}>
-      <span className={sizeClass} aria-hidden="true">{flag}</span>
+      {Flag ? (
+        <Flag
+          aria-hidden="true"
+          className={cn(sizeClass, 'w-auto shrink-0 rounded-[2px] shadow-[0_0_0_1px_rgba(0,0,0,0.08)]')}
+        />
+      ) : (
+        // País fuera de la lista: mejor su código que nada.
+        <span className="text-[10px] font-semibold text-muted-foreground" aria-hidden="true">{cc}</span>
+      )}
       {showName && <span className="text-xs text-muted-foreground">{COUNTRY_NAMES[cc] ?? cc}</span>}
     </span>
   );
