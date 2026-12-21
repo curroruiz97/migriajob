@@ -44,7 +44,9 @@ const NAV: Array<{ href: string; label: string; icon: typeof Megaphone; exact?: 
   { href: '/admin/ofertas', label: 'Ofertas', icon: Megaphone },
   { href: '/admin/solicitudes', label: 'Solicitudes', icon: Inbox },
   { href: '/admin/mensajes', label: 'Mensajes', icon: MessageSquare },
-  { href: '/admin/perfil-empresa', label: 'Perfil de empresa', icon: Building2 },
+  // La ficha propia es de la empresa cliente: el equipo no tiene empresa y edita
+  // las de sus clientes desde Empresas cliente.
+  { href: '/admin/perfil-empresa', label: 'Perfil de empresa', icon: Building2, companyOnly: true },
   // La empresa cliente ve aquí el avance de sus candidatos; el equipo lo ve en Expedientes.
   { href: '/admin/incorporaciones', label: 'Mis incorporaciones', icon: UserCheck, companyOnly: true },
   { href: '/admin/candidatos', label: 'Buscar candidatos', icon: Users, adminOnly: true },

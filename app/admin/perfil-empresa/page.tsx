@@ -1,10 +1,15 @@
 import { createClient } from '@/lib/supabase/server';
 import { CompanyPerfil, type CompanyDefaults } from '@/components/admin/company-perfil';
+import { redirect } from 'next/navigation';
 import { esDelEquipo } from '@/lib/auth/solo-equipo';
 
 export const metadata = { title: 'Perfil de empresa' };
 
 export default async function PerfilEmpresaPage() {
+  // El equipo no tiene empresa propia: guardar aquí le crearía una a su nombre.
+  // Las fichas de los clientes se llevan desde Empresas cliente.
+  if (await esDelEquipo()) redirect('/admin/empresas');
+
   const supabase = await createClient();
   const {
     data: { user },
@@ -56,7 +61,7 @@ export default async function PerfilEmpresaPage() {
         defaults={defaults}
         logoUrl={(c.logo_url as string | null) ?? null}
         initialCompletion={initialCompletion}
-        isAdmin={await esDelEquipo()}
+        isAdmin={false}
       />
     </div>
   );
