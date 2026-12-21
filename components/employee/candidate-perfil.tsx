@@ -28,9 +28,13 @@ import Link from 'next/link';
 import { cn } from '@/lib/utils';
 import { TIPOS_DOCUMENTO_IDENTIDAD } from '@/lib/validations/auth';
 
+// Faltaban Centroamérica y Brasil: 91 personas eligieron «Otra» y se quedaron
+// sin bandera (dic-2026).
 const NACIONALIDADES = [
   'España', 'Perú', 'Colombia', 'Venezuela', 'Ecuador', 'Argentina', 'México',
-  'Bolivia', 'Chile', 'República Dominicana', 'Cuba', 'Uruguay', 'Paraguay', 'Otra',
+  'Bolivia', 'Chile', 'República Dominicana', 'Cuba', 'Uruguay', 'Paraguay',
+  'Honduras', 'Guatemala', 'Nicaragua', 'El Salvador', 'Costa Rica', 'Panamá', 'Brasil',
+  'Marruecos', 'Argelia', 'Otra',
 ];
 const IDIOMAS = ['Español', 'Inglés', 'Francés', 'Portugués', 'Alemán', 'Italiano', 'Catalán', 'Árabe', 'Otro'];
 const NIVELES = ['basico', 'intermedio', 'avanzado', 'nativo'] as const;

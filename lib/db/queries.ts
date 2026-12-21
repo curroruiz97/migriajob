@@ -1,4 +1,5 @@
 import 'server-only';
+import { variantesDePais } from '@/components/ui/country-flag';
 
 import { createClient } from '@/lib/supabase/server';
 import type { Database } from '@/lib/supabase/types';
@@ -180,7 +181,21 @@ export async function buscarCandidatos(
   if (filters.experienceMax != null) q = q.lte('years_experience', filters.experienceMax);
   if (filters.city) q = q.ilike('location_city', `%${filters.city}%`);
   if (filters.salaryMin != null) q = q.gte('desired_salary_min', filters.salaryMin);
-  if (filters.countryOrigin) q = q.eq('country_of_origin', filters.countryOrigin);
+  if (filters.countryOrigin) {
+    // El país está guardado a veces como código («PE») y a veces como nombre
+    // («Perú»). Y quien no lo puso, o eligió «Otra», cuenta por el país donde
+    // vive, igual que en la bandera (ver paisDeOrigen); España no cuenta.
+    const lista = variantesDePais(filters.countryOrigin)
+      .map((v) => `"${v.replace(/"/g, '')}"`)
+      .join(',');
+    const porOrigen = `country_of_origin.in.(${lista})`;
+    q =
+      filters.countryOrigin.toUpperCase() === 'ES'
+        ? q.or(porOrigen)
+        : q.or(
+            `${porOrigen},and(country_of_origin.is.null,location_country.in.(${lista})),and(country_of_origin.eq.Otra,location_country.in.(${lista}))`
+          );
+  }
   if (filters.workPermit) q = q.eq('work_permit', filters.workPermit);
   if (filters.hasNie) q = q.eq('has_nie', true);
   if (filters.homologation) q = q.eq('homologation', filters.homologation);

@@ -1,3 +1,4 @@
+import { paisDeOrigen } from '@/components/ui/country-flag';
 import Link from 'next/link';
 import { Download } from 'lucide-react';
 import { createClient } from '@/lib/supabase/server';
@@ -82,7 +83,7 @@ export default async function ProcessesPage({ searchParams }: { searchParams: Pr
       candidateName: c?.full_name ?? c?.headline ?? 'Candidato',
       candidateAvatarUrl: c?.avatar_url ?? null,
       candidateHeadline: c?.headline ?? c?.current_role ?? null,
-      candidateCountry: c?.country_of_origin ?? null,
+      candidateCountry: paisDeOrigen(c?.country_of_origin, c?.location_country),
       candidateLocation: [c?.location_city, c?.location_country].filter(Boolean).join(', '),
       jobId: p.job_id,
       jobTitle: job?.title ?? null,
